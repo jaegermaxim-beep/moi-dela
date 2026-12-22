@@ -6,7 +6,7 @@ window.NicoleVoice=(()=>{
  let run=0, source=null, player=null, timeout=0;
  function pack(id){
   if(!packs.has(id)){
-   const p=fetch(id===22?'./music80.json':'./speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
+   const p=fetch(id===23?'./music90.json':id===22?'./music80.json':'./speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
     if(!r.ok)throw Error('voice pack unavailable');
     return r.json();
    }).catch(e=>{if(packs.get(id)===p)packs.delete(id);throw e});
@@ -33,7 +33,7 @@ window.NicoleVoice=(()=>{
   const resume=ctx&&ctx.state!=='running'?ctx.resume().catch(()=>{}):null;
   async function start(){
    let encoded,key;
-   for(const candidate of new Set(id===22?[22]:[id,id+11,id+33,10,21,43])){
+   for(const candidate of new Set(id===22||id===23?[id]:[id,id+11,id+33,10,21,43])){
     if(token!==run)return;
     const bank=await pack(candidate).catch(()=>null);
     if(bank&&Object.hasOwn(bank,line)){encoded=bank[line];key=candidate;break}
@@ -70,7 +70,7 @@ window.NicoleVoice=(()=>{
        if(token!==run)return;
        const off=Math.floor((ctx.currentTime-t0)*rate*pace);
        const letter=letters[Math.floor(Math.max(0,off/rate-.06)*letters.length/Math.max(.05,node.buffer.duration-.16))]||'';
-       face.classList.toggle('roundLip',id>=8&&id<=10&&/[уоуёю]/.test(letter));
+       face.classList.toggle('roundLip',id>=8&&id<=10&&/[уоёю]/.test(letter));
        face.classList.toggle('sealedLip',id>=8&&id<=10&&/[мпб]/.test(letter));
        let energy=0;
        for(let j=off;j<off+560&&j<pcm.length;j+=4)energy+=pcm[j]*pcm[j];

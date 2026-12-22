@@ -46,20 +46,20 @@ window.NicolePlay=(()=>{
     return opt(word,item,reply,(n+1)%keys.length,act,accept);
    });
    // Two visible actions. Any of the character's actions is available by voice.
-   const t=row(i?'Слушаю!':'Я готова!'.replace('готова',[0,1,5,8].includes(id)?'готов':'готова'),pic,choices[i],choices[(i+1)%3]);
+   const t=row(i?'Слушаю!':[0,1,5,8].includes(id)?'Я готов!':'Я готова!',pic,choices[i],choices[(i+1)%3]);
    t.commands=choices;t.open=true;return t;
   });
   game('lead'+id,id,title,pic,'Теперь ваша очередь. Выполните её жест или команду. Замрите по сигналу «Стой». Потом поменяйтесь ролями.',turns,'lead');
  }
  game('join',5,'Я тоже!','⚽','Поиграйте с двумя игрушками. Подождите, пока Николь сама захочет присоединиться.',[
-  row('Мы с Асей играем.','⚽',opt('Я тоже','🙋','И ты с нами! Лови!',1,'give','я|тоже|хочу|давай|играть|ich auch|me too'),opt('Можно?','🤲','Можно! Держи!',1,'give','можно мне|можно я|можно с вами|darf ich')),
+  row('Мы играем!','⚽',opt('Я тоже','🙋','И ты с нами! Лови!',1,'give','я|тоже|хочу|давай|играть|ich auch|me too'),opt('Можно?','🤲','Можно! Держи!',1,'give','можно мне|можно я|можно с вами|darf ich')),
   row('Моя очередь!','⚽',opt('На','🫴','Спасибо! Теперь ты!',2,'take','да|на мяч|лови|держи|hier'),opt('Ещё','🔁','Хорошо, лови ещё!',1,'give')),more('⚽')
  ],'friends');
  game('bucket',3,'Дай ведёрко','🪣','Предложите обменяться игрушками. Подождите согласия, примите отказ.',[
   row('У меня ведёрко.','🪣',opt('Дай','🤲','На, держи!',1,'give','ведро|ведерко|дай ведерко|дай мне|мне|bitte|eimer|bucket'),opt('Можно?','🙋','Конечно! На!',1,'give','можно мне|можно взять|darf ich')),
   row('Теперь тебе лопатку?','🪏',opt('Да','👍','На, копай!',2,'give','лопатку|дай'),opt('Нет','✋','Хорошо, уберу.',2,'take')),more('🪣')
  ],'friends');
- game('waitTurn',0,'По очереди','🧸','Покатайте машинку по очереди. Сопровождайте передачу словами «я», «ты».',[
+ game('waitTurn',0,'По очереди','🚗','Покатайте машинку по очереди. Сопровождайте передачу словами «я», «ты».',[
   row('Сейчас я играю. Потом ты.','🚗',opt('Подожду','⏳','Спасибо! Теперь ты!',1,'roll','жду|ладно|да|ага|хорошо|okay|ok|warte|ich warte'),opt('Дай мяч','⚽','Вот мяч!',2,'give','мяч|мячик|другое|ball')),
   row('Машинка едет!','🚗',opt('Би-би','🚘','Би-би! Поехали!',2,'roll','би|биби|брум|едет|машина|машинка|auto'),opt('Стой','✋','Стоим!',2,'freeze')),more('🚗')
  ],'friends');
@@ -89,7 +89,7 @@ window.NicolePlay=(()=>{
  ];
  for(const [id,pic,sound,accept,first,last,act] of echoes){
   const steps=[sound+'!',first,last].map((phrase,i)=>{
-   const t=row(i?'Твой ход!':'Я слушаю!',pic,opt(sound,pic,phrase,i+1,i?act:'nod',accept+'|'+NicoleWords.norm(first)+'|'+NicoleWords.norm(last)),opt('Ещё','🔁',phrase,i+1,act));
+   const t=row(i?'Твой ход!':'Я слушаю!',pic,opt(sound,pic,phrase,i+1,i?act:'nod',accept+'|'+NicoleWords.norm(first)+'|'+NicoleWords.norm(last)+'|'+NicoleWords.norm(last).split(' ').at(-1)),opt('Ещё','🔁',phrase,i+1,act));
    t.open=true;return t;
   });
   game('echo'+id,id,sound,pic,'Подхватите её звук и добавьте одно слово. Сделайте паузу. Можно ответить жестом.',[...steps,more(pic)],'echo')
@@ -130,27 +130,119 @@ window.NicolePlay=(()=>{
   const t=row(line,pic,...options);t.open=true;t.goal=goals[n];
   game(key,[0,1,2][n%3],w,pic,'Попробуйте «'+phrase+'» с любимой игрушкой. Подхватите её жест. Отметьте, если она сама использует слово в другой ситуации.',[t,more(pic)],'practice')
  }
- const extra=[
- ['Да, мяч!','Мяч тебе?','Мяч у меня.','Мяч у тебя!','Вот листик!','На, листик!','Дай листик!','Я помогу!','Листик или яблоко?','Яблоко или груша?','Да, яблоко!','Грушу или яблоко?','Покажи, что хочешь.','Твой ход!','Я тебя слушаю.','Ты тоже!','Лови!','Мяч укатился!','Нашёлся!','На, держи!','Тут мяч!','Ля-ля! Поём.','Что выберешь?','Хорошо, уберу.','Можно!','Всё, пока!','Дай мяч!','Я тут!','Иди сюда!','Папа, дай!','Я тоже!','Пой ещё!','Мишке бо-бо.','Дай грушу!','На, мяч!','Иди ко мне!','Я пою!']
- ];
  const loose=row('Мяч укатился!','⚽',opt('Там','👆','Нашёлся!',1,'roll','ой|ой ой|там|тут|вот|вот он|мяч|мячик|папа|помоги|где|да|da|ball'),opt('Дай','🤲','На, держи!',1,'give','дай мяч|дай мне|хочу мяч'));
  loose.open=true;loose.lost=true;
  game('lost',0,'Где мяч?','⚽','Спрячьте мяч за подушкой. Дайте Николь показать, где он. Потом поменяйтесь ролями.',[loose,more('⚽')],'lead');
- const repeat=['Прыгай','Ещё','Выше','Стой','Беги','На','Дай','Можно?','Я','Папа','Мама','Пой','Смотри','Тут','Иди','Нет','Да','Привет','Пока','Дай яблоко','Я помогу','Там','Давай!','Папа, иди','Мама, дай','Му','У','Ма-ма','Па-па','Бо-бо'];
- const lines=new Set([...extra[0],...repeat]);
- for(const d of Object.values(deck))for(const t of d.turns){
-  lines.add(t.line);
-  for(const o of t.options){lines.add(o.word);if(o.reply)lines.add(o.reply)}
-  if(t.goal)lines.add(t.goal.phrase);
+
+ const songs=[
+ [
+  9,
+  "Ма-ма-ма",
+  "Мама",
+  "Мама, дай!",
+  "На, яблоко!",
+  "🍎",
+  "give",
+  "ма|мама|ма ма|мама мама|ma|mama",
+  "дай|дай яблоко|мама дай яблоко|mama gib"
+ ],
+ [
+  8,
+  "Па-па-па",
+  "Папа",
+  "Папа, иди!",
+  "Иду к тебе!",
+  "🫴",
+  "come",
+  "па|па па|папа|pa|papa",
+  "иди|сюда|иди сюда|папа иди сюда|papa komm"
+ ],
+ [
+  3,
+  "На-на-на",
+  "На",
+  "На, держи!",
+  "Спасибо!",
+  "⚽",
+  "take",
+  "на|на на|na|na na",
+  "держи|бери|лови|на мяч|hier"
+ ],
+ [
+  0,
+  "Да-да-дай",
+  "Дай",
+  "Дай мяч!",
+  "На, лови!",
+  "⚽",
+  "give",
+  "да|да да|дай|дай дай|da|dai",
+  "мяч|дай мячик|мячик|ball"
+ ],
+ [
+  4,
+  "То-то-топ",
+  "Топ",
+  "Топай ещё!",
+  "Топ-топ-топ!",
+  "🐾",
+  "dash",
+  "то|то то|топ|топ топ|top",
+  "топай|еще|еще раз|nochmal"
+ ],
+ [
+  2,
+  "Бо-бо-бо",
+  "Больно",
+  "Мишке больно.",
+  "Обнимем мишку!",
+  "🧸",
+  "hug",
+  "бо|бо бо|бобо|больно|bo|aua",
+  "мишка|мишке|мишка бо бо|мишке бо бо"
+ ],
+ [
+  1,
+  "Ку-ку-ку",
+  "Тут",
+  "Я тут!",
+  "Ку-ку! Я тут!",
+  "🍎",
+  "rise",
+  "ку|ку ку|куку|тут|ku|hier",
+  "я|я здесь|здесь|вот я"
+ ],
+ [
+  7,
+  "Ля-ля-ля",
+  "Пой",
+  "Пой ещё!",
+  "Ля-ля-ля!",
+  "🎵",
+  "sing",
+  "ля|ля ля|ляля|ла|ла ла|пой|la",
+  "еще|спой еще|еще раз|nochmal"
+ ]
+];
+ for(const [id,tune,w,line,reply,item,act,first,part] of songs){
+  const stages=[tune,w,line].map((phrase,i)=>{
+   const t=row(phrase,item,opt(phrase,i===0?'🎶':item,i===2?reply:'',i+1,i===2?act:'echo',i===2?part:first));
+   t.verse=i;t.full=line;return t
+  });
+  game('melody'+id,id,tune,item,'Спойте первые звуки и дайте Николь закончить так, как она хочет. Настоящий предмет поможет продолжить игру.',[...stages,more(item)],'melody')
  }
  const moreWords=['ещё','ещё раз','ещё разок','снова','опять','nochmal','noch mal','more','again'].map(NicoleWords.norm);
  const exact=(x,list)=>!!x&&list.split('|').some(w=>NicoleWords.norm(w)===x);
  function local(t,x,last){
   if(!x)return '';
-  if(t.commands&&last&&moreWords.includes(x))return 'cmd'+t.commands.findIndex(c=>c.word===last);
+  if(t.verse<2&&x===NicoleWords.norm(t.full))return 'fullSong';
+  if(t.commands&&last&&moreWords.includes(x)){
+   const i=t.commands.findIndex(c=>c.word===last);
+   if(i>=0)return 'cmd'+i;
+  }
   const a=t.commands||t.options;
   const n=a.findIndex(o=>exact(x,o.word+'|'+(o.accept||'')));
   return n>=0?(t.commands?'cmd':'pick')+n:'';
  }
- return {deck,groups,badges,goals,families,lines:[...lines],local,exact,echoes};
+ return {deck,groups,badges,goals,families,songs,local,exact,echoes};
 })();

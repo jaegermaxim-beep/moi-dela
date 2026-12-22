@@ -368,3 +368,21 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
  .conversation.kid #guide{font-size:11px;min-height:12px}
  .playGrid .playCard span{height:90px}
 }
+.songHeading{margin:18px 0 12px}
+.actionPreview{display:block;width:60%;height:100%;position:absolute;left:2%;bottom:0}
+.choice .tile span .actionPreview svg.portrait{height:100%;width:100%;inset:0}
+.actionPreview.ajump,.actionPreview.ahigher{animation:hopHigh 1.65s infinite}
+.actionPreview.adash{animation:stride 1.5s infinite alternate}
+.actionPreview.asoar{animation:flying 1.8s infinite}
+.actionPreview.aduck,.actionPreview.asettle{animation:land9 1.65s infinite alternate}
+.actionPreview.asleepy .lid{animation:none;transform:scaleY(.08)}
+.actionPreview.arise,.actionPreview.acome{animation:grow9 1.65s infinite alternate}
+.prop.commandProp{bottom:4%;right:4%}
+.kid .caller .prop.commandProp{top:auto}
+.caller.sock9 .prop{animation:none}
+.caller.freeze .living{animation:none}
+.frame9.future{opacity:1;filter:saturate(.6)}
+#frames .frame9:nth-child(2) .portrait{top:38%;transform:rotate(-13deg);left:6%}
+#frames .frame9:nth-child(2) i{right:15%}
+#frames .frame9:nth-child(3) .portrait{transform:rotate(12deg) scale(1.07)}
+.conversation .caller:not(.sock9) .prop.commandProp{right:7%;top:auto;bottom:6%;font-size:clamp(50px,min(10vw,11dvh),96px)}

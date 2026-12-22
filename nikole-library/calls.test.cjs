@@ -12,7 +12,7 @@ global.requestAnimationFrame=()=>1;global.cancelAnimationFrame=()=>{};
 global.confirm=()=>true;
 global.SpeechRecognition=class{start(){mic=this;this.onstart()}abort(){mic=null}};
 const voices=Array.from({length:11},(_,i)=>({...require('./speech71/'+i+'.json'),...require('./speech80/'+i+'.json'),...require('./speech90/'+i+'.json')}));
-voices[22]=require('./music80.json');
+voices[22]=require('./music80.json');voices[23]=require('./music90.json');
 let playTask;
 global.NicoleVoice={warm(){},stop(){clearTimeout(playTask)},play(ctx,id,line,pace,start,end){assert(voices[id][line]||voices[10][line],'missing audio '+id+' '+line);spoken.push([id,line]);start();playTask=setTimeout(end,90)}};
 for(let x of ['art','stories','words','plan','music','remote','play'])require('./call-'+x+'.js');
@@ -228,6 +228,32 @@ for(const phrase of ['Кап-кап!','Кап-кап! Вода!','Вода ка�
 }
 await tap('end');
 await tap('parent');await listeners.change({target:{dataset:{daily:'0'},value:'5',id:''}});assert.deepEqual(get().picksToday(),[5,0,4]);await tap('home');
+for(const [id,tune,w,line,reply] of V.songs){
+ await play('melody'+id);await tap('mic');await say(line);
+ await waiting();assert.equal(get().idx,3);assert.equal(spoken.at(-2)[1],reply);
+ await say('ещё');await waiting();assert.equal(get().idx,0);await say(tune);await waiting();assert.equal(get().idx,1);
+ await say(w);await waiting();assert.equal(get().idx,2);
+ await say(line);await waiting();assert.equal(get().idx,3);
+ await say('всё');await until(()=>get().phase==='end');await tap('home');
+}
+await play('echo1');await tap('mic');await say('му');await waiting();
+assert.equal(get().game,'echo2');assert.equal(spoken.at(-1)[1],'Му!');
+await say('му');await waiting();assert.equal(spoken.at(-1)[1],'Му! Корова!');
+await tap('end');await tap('home');
+assert.equal(Object.keys(V.deck).length,57);assert.equal(V.goals.length,19);
+for(const d of Object.values(V.deck)){
+ for(const id of d.group==='practice'?[0,1,2]:[d.id]){
+  for(const t of d.turns){
+   const speaker=t.verse!==undefined?23:id;
+   assert(voices[speaker][t.line],id+' '+t.line);
+   for(const o of t.options){
+    if(o.reply)assert(voices[speaker][o.reply],id+' '+o.reply);
+    if(t.verse===undefined)assert(voices[10][o.word],o.word);
+   }
+   if(t.goal)assert(voices[10][t.goal.phrase],t.goal.phrase);
+  }
+ }
+}
 console.log('Version 9.0. All 10 song shortcuts, context, retry, boundaries, echo, rotating goals and '+Object.keys(V.deck).length+' games, '+checks+' choices passed');
 
 })().catch(e=>{console.error(e,spoken.slice(-6));process.exitCode=1})
