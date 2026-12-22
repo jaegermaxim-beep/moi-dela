@@ -15,9 +15,9 @@ const cache={
 vm.runInNewContext(fs.readFileSync('sw.js','utf8'),{self:{location:new URL(scope),registration:{scope},skipWaiting(){},addEventListener:(k,f)=>hooks[k]=f},caches:{open:async()=>cache},Request:Req,URL,fetch});
 (async()=>{
  let job;hooks.install({waitUntil:p=>job=p});await job;online=false;
- for(let path of ['calls.html?v=1000','call-voice.js?v=1000','calls.js?v=1000','call-plan.js?v=1000','call-music.js?v=1000','call-duet.js?v=1000',...[0,1,2].flatMap(i=>['duet10/'+i+'.json','duet10/song'+i+'.json']),'music80.json','music90.json','call-play.js?v=1000',...['71','80','90'].flatMap(v=>Array.from({length:11},(_,i)=>'speech'+v+'/'+i+'.json'))]){
+ for(let path of ['calls.html?v=1100','call-voice.js?v=1100','calls.js?v=1100','call-plan.js?v=1100','call-music.js?v=1100','call-duet.js?v=1100',...[0,1,2].flatMap(i=>['duet10/'+i+'.json','duet10/song'+i+'.json']),'call-pond.js?v=1100',...[0,1,3].map(i=>'pond11/'+i+'.json'),'music80.json','music90.json','call-play.js?v=1100',...['71','80','90'].flatMap(v=>Array.from({length:11},(_,i)=>'speech'+v+'/'+i+'.json'))]){
    const req=new Req(path);hooks.fetch({request:req,respondWith:p=>job=p});const r=await job;
    assert(r.ok,path);const b=await r.text();assert(b===fs.readFileSync(path.split('?')[0],'utf8'),path)
  }
- console.log('Offline simulated: '+map.size+' entries, call page, voice engine, script and 41 packs match originals')
+ console.log('Offline simulated: '+map.size+' entries, call page, voice engine, script and 44 packs match originals')
 })();

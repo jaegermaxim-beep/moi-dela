@@ -13,10 +13,11 @@ global.confirm=()=>true;
 global.SpeechRecognition=class{start(){mic=this;this.onstart()}abort(){mic=null}};
 const voices=Array.from({length:11},(_,i)=>({...require('./speech71/'+i+'.json'),...require('./speech80/'+i+'.json'),...require('./speech90/'+i+'.json')}));
 for(let i=0;i<3;i++){voices[50+i]=require('./duet10/'+i+'.json');voices[60+i]=require('./duet10/song'+i+'.json')}
+for(let i of [0,1,3])voices[70+i]=require('./pond11/'+i+'.json');
 voices[22]=require('./music80.json');voices[23]=require('./music90.json');
 let playTask;
 global.NicoleVoice={warm(){},stop(){clearTimeout(playTask)},play(ctx,id,line,pace,start,end){assert(voices[id][line]||voices[10][line],'missing audio '+id+' '+line);spoken.push([id,line]);start();playTask=setTimeout(end,90)}};
-for(let x of ['art','stories','words','plan','music','remote','play','duet'])require('./call-'+x+'.js');
+for(let x of ['art','stories','words','plan','music','remote','play','duet','pond'])require('./call-'+x+'.js');
 vm.runInThisContext(fs.readFileSync('calls.js','utf8').replace(/\}\)\(\);\s*$/,'window.testApi=()=>({phase,idx,turn,paused,shown,lastItem,teaching,actor,enabled,interpret,confirmation,answerAction,settings,who,invite,game,trail,target,longWord,noteWord,pictureTime,paceSamples,topicsOpen,repairCount,lastCmd,activity,adultOpen,picksToday});})();'));
 const tap=a=>listeners.click({target:{closest:()=>({dataset:{do:a}})}});
 const get=()=>testApi();
@@ -280,7 +281,7 @@ for(let i=0;i<3;i++){
   assert.equal(d.path,path);assert.equal(d.end,end);
  }
 }
-await tap('home');await tap('duet0');await tap('start');await waiting();
+await tap('home');await tap('duet0');await tap('start');await waiting();await pick(1);
 if(!get().enabled)await tap('mic');
 get().settings.verify=false;
 assert.equal(get().turn.line,'Ми-ми-ми');
@@ -299,7 +300,7 @@ await say('иди');await waiting();
 await say('спать');await waiting();assert.equal(get().turn.line,'Ля-ля-ля');assert.equal(spoken.at(-1)[1],'~Ля-ля-ля');
 await say('ля ля ля');await waiting();assert.equal(get().turn.line,'Ми-ми-ма');
 await say('ми ми ма');await until(()=>get().phase==='end');assert.equal(spoken.at(-1)[1],'Тише, мышка уснула.');
-await tap('start');await waiting();if(!get().enabled)await tap('mic');
+await tap('start');await waiting();await pick(1);if(!get().enabled)await tap('mic');
 await say('ми ми');await waiting();assert.equal(spoken.at(-2)[1],'Ми');
 await say('домик');await waiting();assert.equal(get().turn.line,'Та-та');
 await say('ля ля ля');await waiting();assert.equal(spoken.at(-2)[1],'~Ля-ля-ля');
@@ -313,5 +314,68 @@ const last=spoken.length;
 await pick();assert.equal(spoken[last][1],'Давай вместе!');
 await tap('undo');await waiting();assert.equal(get().idx,0);await tap('home');
 console.log('Version 10.0. All 120 routes, direct and partial replies, alternate tunes, refusal, replay, gesture and confidence checks passed');
+
+const pond=global.NicolePond;
+for(let i of [0,1,3])for(const line of pond.bank[i])assert(voices[70+i][line],line);
+for(const [id,steps] of [[0,['menu','board','invite','place','finish']],[1,['menu','jump','bubble','plan','music','end']]]){
+ for(const step of steps){
+  const state={...pond.initial(),step,aboard:1};
+  const t=pond.prompt(id,state);
+  for(const [i,o] of t.options.entries()){
+   assert(voices[pond.speaker(id,o.word)][o.word],o.word);
+   const answer=pond.match(o.word,t,state);
+   assert(answer==='pick'+i||o.word==='Пока'&&answer==='bye',o.word);
+   const m=pond.move(id,state,'pick'+i);
+   for(const c of m.cues)assert(voices[pond.speaker(id,c.line)][c.line],c.line);
+   if(['jump','music','bubble'].includes(step)){
+    assert.equal(m.cues.filter(c=>c.fx===step).length,i+1);
+    assert.equal(m.d.total,i+1);
+   }
+  }
+  assert.equal(pond.match('тишина',t,state),'');
+  assert.equal(pond.match('стоп',t,state),'no');
+  assert.equal(pond.match('goodbye',t,state),'bye');
+  if(['board','jump','bubble','music'].includes(step)){
+   for(const word of ['eine','одна','один','1','одну','eins'])assert.equal(pond.match(word,t,state),'pick0');
+   for(const word of ['двух','две','два','2','цвай','zwei'])assert.equal(pond.match(word,t,state),'pick1');
+   for(const word of ['eine eine','eine, eine, eine','eine-eine','одна одна'])assert.equal(pond.match(word,t,state),'clarifyCount');
+   for(const word of ['да','три','не два','один два','2 3','ля ля ля',''])assert.equal(pond.match(word,t,state),'');
+   assert.equal(pond.match('ква ква',t,state),'croak');
+  }
+ }
+}
+async function pondCall(i){
+ await tap('home');await tap('duet'+i);await tap('start');await waiting();
+ if(!get().enabled)await tap('mic');
+ assert.equal(get().turn.step,'menu');
+}
+async function respond(text,next){
+ await say(text);await waiting();assert.equal(get().turn.step,next,text);
+}
+await pondCall(0);
+await respond('ква-ква','board');
+await respond('мяу','board');await respond('ква ква','board');
+await respond('eine eine','board');assert(get().turn.line.includes('Тогда двух'));
+await respond('нет','board');assert(!get().paused);
+await respond('eine','invite');
+await respond('нет','place');assert(spoken.at(-2)[1].includes('берега'));assert(!get().paused);
+await tap('undo');await waiting();assert.equal(get().turn.step,'invite');
+await respond('да','place');assert(spoken.at(-2)[1].includes('Теперь их две'));
+await respond('к цветам','finish');
+let from=spoken.length;
+await say('ква-ква');await until(()=>get().phase==='end');assert.equal(spoken.slice(from).filter(l=>l[1]==='Ква!').length,2);
+await pondCall(0);await pick();await respond('zwei','place');await pick(1);
+await pickEnd(1);
+async function pickEnd(i){await tap('pick'+i);await until(()=>get().phase==='end')}
+await pondCall(1);await respond('лягушка','jump');
+await respond('eine eine eine','jump');assert(get().turn.line.includes('Всего два'));
+from=spoken.length;await respond('да','plan');assert.equal(spoken.slice(from).filter(l=>l[1]==='Ква!').length,2);
+await respond('пузыри','bubble');await say('два',.4);assert.equal(get().confirmation,'pick1');assert.equal(get().turn.step,'bubble');
+from=spoken.length;await pick(0);assert.equal(spoken.slice(from).filter(l=>l[1]==='Буль!').length,1);
+await respond('ещё','jump');await respond('стоп','jump');assert(get().paused);
+await pick(0);await respond('один','plan');await respond('песенка','music');
+from=spoken.length;await respond('две','end');assert.equal(spoken.slice(from).filter(l=>l[1].startsWith('Ля')).length,2);
+await pickEnd(1);await pondCall(1);await say('споём');await waiting();assert(get().turn.song);await tap('home');
+console.log('Version 11. Pond prompts, actions, choice by gesture, repeats, DE, refusals, ambiguous counts and both song entries passed');
 
 })().catch(e=>{console.error(e,spoken.slice(-6));process.exitCode=1})
