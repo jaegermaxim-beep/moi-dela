@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 process.chdir(__dirname);
 global.window=global;
 let nodes={},listeners={},tasks=new Map(),num=0,spoken=[],mic,saved,defaults={lang:'de-DE'};
-const fresh=()=>({querySelector:s=>document.querySelector(s),innerHTML:'',replaceChildren(){},classList:{remove(){},toggle(){},add(){}},style:{},setAttribute(){},addEventListener(k,f){listeners[k]=f},play:()=>Promise.resolve(),load(){},pause(){},removeAttribute(){}});
+const fresh=()=>({querySelector:s=>document.querySelector(s),innerHTML:'',replaceChildren(){},classList:{remove(){},toggle(){},add(){}},children:[],style:{setProperty(){}},setAttribute(){},addEventListener(k,f){listeners[k]=f},play:()=>Promise.resolve(),load(){},pause(){},removeAttribute(){}});
 global.document={querySelector:s=>nodes[s]??=fresh(),getElementById:s=>nodes[s]??=fresh(),addEventListener(){}};
 global.scrollTo=global.addEventListener=()=>{};
 global.setTimeout=(fn,ms)=>{tasks.set(++num,{fn,ms});return num};global.clearTimeout=k=>tasks.delete(k);
@@ -11,11 +11,12 @@ global.localStorage={getItem:()=>JSON.stringify(defaults),setItem:(k,v)=>saved=v
 global.requestAnimationFrame=()=>1;global.cancelAnimationFrame=()=>{};
 global.confirm=()=>true;
 global.SpeechRecognition=class{start(){mic=this;this.onstart()}abort(){mic=null}};
-const voices=Array.from({length:11},(_,i)=>require('./speech71/'+i+'.json'));
+const voices=Array.from({length:11},(_,i)=>({...require('./speech71/'+i+'.json'),...require('./speech80/'+i+'.json')}));
+voices[22]=require('./music80.json');
 let playTask;
 global.NicoleVoice={warm(){},stop(){clearTimeout(playTask)},play(ctx,id,line,pace,start,end){assert(voices[id][line],'missing audio '+id+' '+line);spoken.push([id,line]);start();playTask=setTimeout(end,90)}};
-for(let x of ['art','stories','words','remote'])require('./call-'+x+'.js');
-vm.runInThisContext(fs.readFileSync('calls.js','utf8').replace(/\}\)\(\);\s*$/,'window.testApi=()=>({phase,idx,turn,paused,shown,lastItem,teaching,actor,enabled,interpret,confirmation,answerAction,settings});})();'));
+for(let x of ['art','stories','words','plan','music','remote'])require('./call-'+x+'.js');
+vm.runInThisContext(fs.readFileSync('calls.js','utf8').replace(/\}\)\(\);\s*$/,'window.testApi=()=>({phase,idx,turn,paused,shown,lastItem,teaching,actor,enabled,interpret,confirmation,answerAction,settings,who,invite,game,trail,target,longWord,noteWord,pictureTime,paceSamples,topicsOpen});})();'));
 const tap=a=>listeners.click({target:{closest:()=>({dataset:{do:a}})}});
 const get=()=>testApi();
 async function tick(){
@@ -75,4 +76,90 @@ await begin(0);await tap('teach');await waiting();assert(get().teaching);await p
 await begin(8);await tick();await tick();await waiting();assert.equal(get().idx,0);await tap('mic');await until(()=>!!mic);mic.onerror({error:'no-speech'});assert.equal(get().idx,0);assert(!mic);await tap('end');
 await tap('parent');await tap('home');assert.equal(get().phase,'home');
 console.log('Voice, low confidence, silence, context, greeting, stop, goodbye, parents, teaching passed. Spoken clips',spoken.length)
+const P=NicolePlan;
+const s=get().settings;
+let scenarios=0;
+for(const who of NicoleCalls){
+ for(const [k,[id]] of Object.entries(P.topics)){
+  await begin(who.id);const before=get().turn.line;
+  await tap('act-'+k);await waiting();
+  if(id===who.id&&k!=='eat'){assert.equal(get().invite,'');assert.equal(get().turn.line,before);await tap('end');continue}
+  assert.equal(get().invite,k);
+  await pick(1);assert.equal(get().turn.line,before);assert.equal(get().who.id,who.id);
+  await tap('act-'+k);await waiting();await pick();
+  assert.equal(get().who.id,id??who.id);
+  if(id===null){
+   const game=k==='song'?NicoleMusic.turns(who.id):P.games[k];
+   for(let n=0;n<game.length;n++){
+    assert.equal(get().idx,n);
+    for(let j=0;j<game[n].options.length;j++){
+     await tap('hear'+j);await waiting();
+     if(game[n].options[j].to==='end')continue;
+     await pick(j);await tap('undo');await waiting();assert.equal(get().idx,n);
+    }
+    if(n<game.length-1)await pick(0);
+   }
+  }
+  await tap('return');await waiting();assert.equal(get().who.id,who.id);assert.equal(get().turn.line,before);
+  scenarios++;await tap('end')
+ }
+}
+console.log(scenarios,'topic changes checked, including declines and returns');
+for(const [i,key] of P.keys.entries()){
+ s.focus=key;
+ const p=P.paths[key];
+ for(const [j,phrase] of p.steps.entries()){
+  assert.equal(P.stage(s,key),j);
+  await tap('lesson');await tap('start');await waiting();
+  assert.equal(get().target.phrase,phrase);assert.equal(get().who.id,p.id);
+  assert.equal(get().longWord(key),phrase);
+  await tap('model');await waiting();
+  assert(spoken.slice(-2).some(x=>x[1]===phrase),'Missing hint '+phrase);
+  const picked=get().interpret(phrase);assert.equal(picked,key==='Всё'?'pick1':'pick0',phrase);
+  await tap('mic');await say(phrase);await until(()=>['wait','end'].includes(get().phase));
+  assert.equal(P.stage(s,key),j);
+  await tap('home');await tap('parent');
+  get().noteWord(phrase,2);assert.equal(P.stage(s,key),j);
+  await listeners.change({target:{id:'',value:'3',dataset:{goal:String(j)}}});assert.equal(P.stage(s,key),j+1);
+  await tap('home')
+ }
+ assert(P.plan(s).complete)
+}
+console.log('25 adaptive targets with spoken hints and manual progress passed');
+s.focus='';s.words={};
+await begin(1);await tap('mic');await say('тут');await say('му');
+await waiting();assert.equal(get().invite,'moo');await say('да');await waiting();assert.equal(get().who.id,2);
+await say('привет');await say('грушу');await waiting();assert.equal(get().lastItem,'🍐');
+await say('позови зайчика');await say('ja');await waiting();assert.equal(get().who.id,0);
+await say('zurück');await waiting();assert.equal(get().who.id,2);assert.equal(get().lastItem,'🍐');assert.equal(get().idx,2);
+await say('назад');await waiting();assert.equal(get().who.id,1);assert.equal(get().idx,1);
+await say('мяу');await say('nein');await waiting();assert.equal(get().who.id,1);assert.equal(get().idx,1);assert(!get().invite);
+await say('кап кап');await say('да');await say('зонт');await waiting();assert.equal(get().game,'rain');assert.equal(get().idx,1);
+await say('ля ля');await say('ja');await waiting();assert.equal(get().game,'song');
+await say('нет');await waiting();assert(get().paused);assert.equal(get().interpret('му'),'');await say('tschüss');await until(()=>get().phase==='end');
+await begin(0);await tap('mic');await say('му',.18);assert.equal(get().confirmation,'moo');assert(!get().invite);
+await tap('confirmWord');await waiting();assert.equal(get().invite,'moo');
+await say('нет');await waiting();assert.equal(get().who.id,0);assert(!get().invite);
+await say('не хочу корову');await waiting();assert(!get().invite);assert.equal(get().idx,0);
+await tap('topics');assert(get().topicsOpen);assert(!mic);
+await tap('act-ball');await waiting();assert.equal(get().invite,'ball');await pick(0);assert.equal(get().game,'ball');
+await say('дай мяч');await waiting();assert.equal(get().idx,1);await say('на мяч');await waiting();assert.equal(get().idx,2);
+await tap('return');await waiting();assert.equal(get().idx,0);assert(!get().game);
+get().paceSamples.splice(0,7,900,1350,11000);assert.equal(get().pictureTime(),2400);
+get().paceSamples.splice(0,7,7200,8000,3800);assert.equal(get().pictureTime(),6200);
+await tap('end');
+console.log('Mixed-language topic changes, nested returns, low confidence and pause timing passed');
+for(const [id,part] of NicoleMusic.pieces.entries()){
+ await tap('tune'+id);await tap('start');await waiting();
+ assert.equal(get().game,'song');assert.equal(get().turn.line,part[0]);
+ await tap('mic');await say(part[5].split('|')[0]);await waiting();assert.equal(get().idx,1);
+ assert.equal(get().turn.line,part[1]);await say(part[1]);await waiting();assert.equal(get().idx,2);
+ assert.equal(spoken.at(-2)[1],part[2]);await say('ещё');await waiting();assert.equal(get().turn.line,part[0]);
+ await say('nein');await waiting();assert(get().paused);await say('goodbye');await until(()=>get().phase==='end');await tap('home');
+}
+await begin(0);await tap('sing');await waiting();assert.equal(get().game,'song');
+await tick();await tick();await waiting();assert.equal(get().idx,0);
+await tap('return');await waiting();assert(!get().game);await tap('end');
+console.log('All ten duets: partial syllable, phrase, repeat, decline, exit, silence and return passed');
+
 })().catch(e=>{console.error(e,spoken.slice(-6));process.exitCode=1})
