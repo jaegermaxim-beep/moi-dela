@@ -167,6 +167,8 @@ function resetAnswer(){
  closeMic();recMessage='';confirmation='';attempted=false;
 }
 function toggleMic(){
+ if(phase==='hint'){ask(true);reveal()}
+ if(openTray){openTray=false;drawAnswers()}
  if(!recognizer){notify('В этом браузере нет распознавания речи. Выберите картинку или пульт.');reveal();return}
  if(enabled&&listening){enabled=false;settings.voiceStart=false;save();closeMic();recMessage='Микрофон выключен';guide();updateTools();return}
  if(enabled&&phase!=='wait'){enabled=false;settings.voiceStart=false;save();updateTools();return}
@@ -175,7 +177,7 @@ function toggleMic(){
   consent=true;
  }
  enabled=true;resetAnswer();context();updateTools();
- if(phase==='wait'){reveal();listen()}else notify('Микрофон включится после реплики.');
+ if(phase==='wait'){if(shown)drawAnswers();listen()}else notify('Микрофон включится после реплики.');
 }
 function listen(){
  if(!enabled||!consent||!recognizer||listening||reading||phase!=='wait'||document.hidden||confirmation||openTray||attempted)return;
@@ -278,11 +280,12 @@ function sceneProp(){
 }
 function resetStage(){
  $('#answerTools').hidden=true;
+ $('[data-do="tray"]').disabled=true;
  hush();resetAnswer();openTray=false;shown=false;
  $('#tray').hidden=true;$('.pick').innerHTML='';$('.partner').innerHTML='';$('.stage').classList.remove('duet','swap');
  selectActor(who.id);$('.caller').className='caller';$('#guide').textContent='';
  remote.offer(who.name+' говорит',[['no','Стоп'],['bye','Пока']]);
- updateTools();
+ updateTools();$('[data-do="tray"]').disabled=true;
 }
 function ask(silent=false){
  resetStage();phase='talk';turn=current()[idx];mood('talk'+(idx===0?' wave':''));sceneProp();
@@ -298,10 +301,10 @@ function wait(){
  if(paused)return;
  after(3800,()=>{
   if(phase!=='wait'||openTray||confirmation)return;
-  $('.caller').classList.add('listen');reveal();guide();
+  $('.caller').classList.add('listen');if(!shown)reveal();guide();
  });
  after(6500,()=>{
-  if(phase!=='wait'||openTray||confirmation||recMessage||remote.ready())return;
+  if(phase!=='wait'||openTray||confirmation||recMessage||remote.ready()||enabled)return;
   if(listening||!settings.hints){reveal();guide();return}
   model();
  });
@@ -580,10 +583,10 @@ app.addEventListener('click',async ev=>{
  }
  else if(a.startsWith('dial'))ring(+a.slice(4),false);
  else if(a==='start')start();
- else if(a==='audio'){context();settings.volume=!settings.volume;save();ask()}
- else if(a==='mic')toggleMic();
+ else if(a==='audio'){context();settings.volume=!settings.volume;save();if(phase!=='ending')ask()}
+ else if(a==='mic'&&phase!=='ending')toggleMic();
  else if(a==='cam')openCamera();
- else if(a==='show'){if(phase==='hint')ask(true);if(phase==='wait'){reveal();guide()}}
+ else if(a==='show'){if(phase==='hint')ask(true);if(phase==='wait'){if(confirmation){confirmation='';recMessage=''}reveal();guide()}}
  else if(a==='model')model();
  else if(a.startsWith('hear'))model(+a.slice(4));
  else if(a==='tray'&&phase==='wait'){

@@ -2,7 +2,7 @@
 window.NicoleWords=(()=>{
  const forms={
   bye:'пока|пока пока|до встречи|до свидания|tschüss|tschüß|tschuss|tschüs|tchüss|tschuess|tschüssi|чус|чюс|тшюс|тшус|чусс|goodbye|good bye|bye|bye bye|гудбай|гуд бай|бай бай|auf wiedersehen|ciao|tschau|чао|чау|чао чао|чау чау',
-  no:'нет|не|не хочу|не надо|не буду|нет спасибо|не хочу играть|хватит|стоп|nein|nein danke|nein nein|ne|nö|nicht|nicht mehr|no|no thanks|no no|найн|наин|найн найн|стоп стоп|stop|stopp',
+  no:'нет|njet|nyet|нет нет|не|не хочу|не надо|не буду|нет спасибо|не хочу играть|хватит|стоп|nein|nein danke|nein nein|ne|nö|nicht|nicht mehr|no|no thanks|no no|найн|наин|найн найн|стоп стоп|stop|stopp',
   done:'все|все все|конец|готово|fertig|schluss|alle|all done|done',
   hello:'привет|приветик|здравствуй|добрый день|алло|хай|хелло|хеллоу|хэллоу|халло|хало|hallo|hello|hi|hey|guten tag|servus|privet',
   resume:'играть|продолжить|давай играть|spielen|weiter|play',
@@ -11,7 +11,7 @@ window.NicoleWords=(()=>{
   'Дай':'дай|дай мне|мне|дай пожалуйста|дай мяч|дай мячик|дай яблоко|папа дай|папа дай яблоко|папа дай ням ням|дай ням ням|gib|gib mir|bitte|give|give me|dai|дай дай',
   'На':'на|на держи|держи|вот|бери|на тебе|лови|на мяч|на листик|hier|bitte schön|nimm|here|take it|na',
   'Ещё':'еще|еще раз|еще разок|давай еще|хочу еще|снова|опять|mehr|noch|nochmal|noch mal|noch einmal|again|more|yes|ja|да|давай|хочу',
-  'Да':'да|ага|хочу|да хочу|давай|идем|пойдем|ja|yes|okay|ok|да да',
+  'Да':'да|da|ага|хочу|да хочу|давай|идем|пойдем|ja|yes|okay|ok|да да',
   'Можно?':'можно|можно с вами|можно с тобой|darf ich|can i|may i',
   'Тут':'тут|я тут|здесь|я здесь|hier|here|da','Там':'там|вон там|вот|вот она|наверху|da|dort|there',
   'Стой':'стой|замри|halt|warte|стоп|stop|stopp','Иди':'иди|иди сюда|ко мне|komm|komm her|come|come here',
