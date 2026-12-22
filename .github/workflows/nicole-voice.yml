@@ -1,0 +1,73 @@
+name: Build Nicole's Russian voice clips
+on:
+  push:
+    branches: [nicole-7-0-russian-audio]
+    paths: ['.github/workflows/nicole-voice.yml']
+permissions:
+  contents: read
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Extract game script
+        run: |
+          node <<'JS'
+          global.window=global;
+          require('./nikole-library/call-stories.js');
+          const output=NicoleCalls.map(c=>[...new Set(c.turns.flatMap(t=>[t.line,t.reply,t.word,...(t.options||[]).map(o=>o[2])]))]);
+          output[0].push("Теперь ты! Дуем вместе?","Давай","Как много пузырей!");
+          output.push(['Дай мне','На, держи','Давай ещё','Пока-пока','Дай мне','Я тоже','Помоги мне','Иди сюда','Пойдём туда','Можно с вами?','Я тут','Где она?','Смотри, я!','Обними меня','Давай играть',...['Ась','Червячок','Му','Клео','Аф','Пи','Сова','птичка','папа','мама'].map(x=>'Привет, '+x+'!')]);
+          require('fs').writeFileSync('lines.json',JSON.stringify(output));
+          JS
+      - name: Synthesize fixed dialogue using local Piper models
+        run: |
+          pip install --quiet 'piper-tts==1.4.2' 'lameenc==1.8.1'
+          mkdir voices
+          python <<'PY'
+          import base64, json, io, wave, pathlib, subprocess
+          import lameenc, numpy as np
+          from piper import PiperVoice
+          models={}
+          def get(name):
+              if name not in models:
+                  file=f'ru_RU-{name}-medium.onnx'
+                  for suffix in ['', '.json']:
+                      path=file+suffix
+                      url=f'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ru/ru_RU/{name}/medium/{path}'
+                      subprocess.run(['curl','-fsSL','--retry','2','-o',path,url],check=True)
+                  models[name]=PiperVoice.load(file)
+              return models[name]
+          for i,lines in enumerate(json.load(open('lines.json'))):
+              model=get('dmitri' if i in [2,4,6,8] else 'denis')
+              clips={}
+              for line in dict.fromkeys(lines):
+                  f=io.BytesIO()
+                  with wave.open(f,'wb') as w:
+                      model.synthesize_wav(line if len(line)>1 else line+'!',w)
+                  with wave.open(io.BytesIO(f.getvalue()),'rb') as w:
+                      rate=w.getframerate()
+                      data=np.frombuffer(w.readframes(w.getnframes()),dtype='<i2').astype('float32')
+                  assert len(data)>rate*.09 and np.max(abs(data))>800, line
+                  data=np.int16(data*26000/np.max(abs(data)))
+                  enc=lameenc.Encoder()
+                  enc.set_bit_rate(56)
+                  enc.set_in_sample_rate(rate)
+                  enc.set_channels(1)
+                  enc.set_quality(2)
+                  mp3=enc.encode(data.tobytes())+enc.flush()
+                  clips[line]=base64.b64encode(mp3).decode()
+              pathlib.Path(f'voices/{i}.json').write_text(json.dumps(clips, ensure_ascii=False))
+              print(i,len(clips),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: russian-voice-clips
+          path: voices/*.json
+          retention-days: 3
