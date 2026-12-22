@@ -1,4 +1,4 @@
-name: Build Nicole's Russian voice clips
+name: Check calls in a browser
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -13,71 +13,83 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Extract game script
+      - name: Browser simulation
         run: |
-          node <<'JS'
-          global.window=global;
-          require('./nikole-library/call-stories.js');
-          const output=[
-            ["Я тут!","Му! Позовём корову?","Мяу! Позовём Клео?","Аф! Позовём собачку?","Позовём зайчика?","Позовём червячка?","Позовём цыплёнка?","Позовём сову?","Позовём птичку?","Позовём папу?","Позовём маму?","Кап-кап! Поиграем с дождиком?","Ля-ля! Споём вместе?","Ням-ням! Пойдём на пикник к корове?","Поиграем в мяч?","Лови!","Ещё разок?","Дождик идёт. Где спрячемся?","Под зонтом сухо!","В домике сухо!","Дождик ещё?","Кап-кап-кап!","Кто будет петь?","Я слушаю!","Ля-ля-ля!","Твоя песенка…","Ля-ля! Теперь вместе!","Споём ещё?","Хорошо, не будем.","Снова вместе!","У тебя мяч. Дашь мне?"],
-            ["Му! Позовём корову?","Мяу! Позовём Клео?","Аф! Позовём собачку?","Позовём зайчика?","Позовём червячка?","Позовём цыплёнка?","Позовём сову?","Позовём птичку?","Позовём папу?","Позовём маму?","Кап-кап! Поиграем с дождиком?","Ля-ля! Споём вместе?","Ням-ням! Пойдём на пикник к корове?","Поиграем в мяч?","У меня мяч.","На, лови!","Лови!","Теперь мне!","Ещё разок?","Лови ещё!","Дождик идёт. Где спрячемся?","Под зонтом сухо!","В домике сухо!","Дождик ещё?","Кап-кап-кап!","Кто будет петь?","Я слушаю!","Ля-ля-ля!","Твоя песенка…","Ля-ля! Теперь вместе!","Споём ещё?","Хорошо, не будем.","Снова вместе!","Ку-ку! Спрятаться ещё?"],
-            ["Му! Позовём корову?","Мяу! Позовём Клео?","Аф! Позовём собачку?","Позовём зайчика?","Позовём червячка?","Позовём цыплёнка?","Позовём сову?","Позовём птичку?","Позовём папу?","Позовём маму?","Кап-кап! Поиграем с дождиком?","Ля-ля! Споём вместе?","Ням-ням! Пойдём на пикник к корове?","Поиграем в мяч?","У меня мяч.","На, лови!","Лови!","Теперь мне!","Спасибо!","Ещё разок?","Лови ещё!","Дождик идёт. Где спрячемся?","Под зонтом сухо!","В домике сухо!","Дождик ещё?","Кап-кап-кап!","Кто будет петь?","Я слушаю!","Ля-ля-ля!","Твоя песенка…","Ля-ля! Теперь вместе!","Споём ещё?","Хорошо, не будем.","Снова вместе!"],
-            ["Му! Позовём корову?","Мяу! Позовём Клео?","Аф! Позовём собачку?","Позовём зайчика?","Позовём червячка?","Позовём цыплёнка?","Позовём сову?","Позовём птичку?","Позовём папу?","Позовём маму?","Кап-кап! Поиграем с дождиком?","Ля-ля! Споём вместе?","Ням-ням! Пойдём на пикник к корове?","Поиграем в мяч?","У меня мяч.","На, лови!","Спасибо!","Дождик идёт. Где спрячемся?","Под зонтом сухо!","В домике сухо!","Дождик ещё?","Кап-кап-кап!","Кто будет петь?","Я слушаю!","Ля-ля-ля!","Твоя песенка…","Ля-ля! Теперь вместе!","Споём ещё?","Хорошо, не будем.","Снова вместе!"],
-            ["Аф! Я тут!","Му! Позовём корову?","Мяу! Позовём Клео?","Аф! Позовём собачку?","Позовём зайчика?","Позовём червячка?","Позовём цыплёнка?","Позовём сову?","Позовём птичку?","Позовём папу?","Позовём маму?","Кап-кап! Поиграем с дождиком?","Ля-ля! Споём вместе?","Ням-ням! Пойдём на пикник к корове?","Поиграем в мяч?","У меня мяч.","На, лови!","Лови!","Теперь мне!","Спасибо!","Ещё разок?","Лови ещё!","Дождик идёт. Где спрячемся?","Под зонтом сухо!","В домике сухо!","Дождик ещё?","Кап-кап-кап!","Кто будет петь?","Я слушаю!","Ля-ля-ля!","Твоя песенка…","Ля-ля! Теперь вместе!","Споём ещё?","Хорошо, не будем.","Снова вместе!","Топ-топ! Ещё или всё?","Топ-топ-топ!"],
-            ["Пи-пи! Я тут!","Му! Позовём корову?","Мяу! Позовём Клео?","Аф! Позовём собачку?","Позовём зайчика?","Позовём червячка?","Позовём цыплёнка?","Позовём сову?","Позовём птичку?","Позовём папу?","Позовём маму?","Кап-кап! Поиграем с дождиком?","Ля-ля! Споём вместе?","Ням-ням! Пойдём на пикник к корове?","Поиграем в мяч?","У меня мяч.","На, лови!","Теперь мне!","Спасибо!","Ещё разок?","Лови ещё!","Дождик идёт. Где спрячемся?","Под зонтом сухо!","В домике сухо!","Дождик ещё?","Кап-кап-кап!","Кто будет петь?","Я слушаю!","Ля-ля-ля!","Твоя песенка…","Ля-ля! Теперь вместе!","Споём ещё?","Хорошо, не будем.","Снова вместе!","Мы играем. Кто с нами?","И ты с нами! Лови!"],
-            ["Угу! Я тут!","Му! Позовём корову?","Мяу! Позовём Клео?","Аф! Позовём собачку?","Позовём зайчика?","Позовём червячка?","Позовём цыплёнка?","Позовём сову?","Позовём птичку?","Позовём папу?","Позовём маму?","Кап-кап! Поиграем с дождиком?","Ля-ля! Споём вместе?","Ням-ням! Пойдём на пикник к корове?","Поиграем в мяч?","У меня мяч.","На, лови!","Лови!","Теперь мне!","Спасибо!","Ещё разок?","Лови ещё!","Дождик идёт. Где спрячемся?","Под зонтом сухо!","В домике сухо!","Дождик ещё?","Кап-кап-кап!","Кто будет петь?","Я слушаю!","Ля-ля-ля!","Твоя песенка…","Ля-ля! Теперь вместе!","Споём ещё?","Хорошо, не будем.","Снова вместе!"],
-            ["Я тут!","Му! Позовём корову?","Мяу! Позовём Клео?","Аф! Позовём собачку?","Позовём зайчика?","Позовём червячка?","Позовём цыплёнка?","Позовём сову?","Позовём птичку?","Позовём папу?","Позовём маму?","Кап-кап! Поиграем с дождиком?","Ля-ля! Споём вместе?","Ням-ням! Пойдём на пикник к корове?","Поиграем в мяч?","У меня мяч.","На, лови!","Лови!","Теперь мне!","Спасибо!","Ещё разок?","Лови ещё!","Дождик идёт. Где спрячемся?","Под зонтом сухо!","В домике сухо!","Дождик ещё?","Кап-кап-кап!","Кто будет петь?","Я слушаю!","Ля-ля-ля!","Твоя песенка…","Ля-ля! Теперь вместе!","Споём ещё?","Хорошо, не будем.","Снова вместе!"],
-            ["Папа здесь!","Му! Позовём корову?","Мяу! Позовём Клео?","Аф! Позовём собачку?","Позовём зайчика?","Позовём червячка?","Позовём цыплёнка?","Позовём сову?","Позовём птичку?","Позовём папу?","Позовём маму?","Кап-кап! Поиграем с дождиком?","Ля-ля! Споём вместе?","Ням-ням! Пойдём на пикник к корове?","Поиграем в мяч?","У меня мяч.","На, лови!","Лови!","Теперь мне!","Спасибо!","Ещё разок?","Лови ещё!","Дождик идёт. Где спрячемся?","Под зонтом сухо!","В домике сухо!","Дождик ещё?","Кап-кап-кап!","Кто будет петь?","Я слушаю!","Ля-ля-ля!","Твоя песенка…","Ля-ля! Теперь вместе!","Споём ещё?","Хорошо, не будем.","Снова вместе!","У меня мяч. Что будем делать?","Давай! Лови!"],
-            ["Я здесь!","Му! Позовём корову?","Мяу! Позовём Клео?","Аф! Позовём собачку?","Позовём зайчика?","Позовём червячка?","Позовём цыплёнка?","Позовём сову?","Позовём птичку?","Позовём папу?","Позовём маму?","Кап-кап! Поиграем с дождиком?","Ля-ля! Споём вместе?","Ням-ням! Пойдём на пикник к корове?","Поиграем в мяч?","У меня мяч.","На, лови!","Лови!","Теперь мне!","Спасибо!","Ещё разок?","Лови ещё!","Дождик идёт. Где спрячемся?","Под зонтом сухо!","В домике сухо!","Дождик ещё?","Кап-кап-кап!","Кто будет петь?","Я слушаю!","Твоя песенка…","Ля-ля! Теперь вместе!","Споём ещё?","Хорошо, не будем.","Снова вместе!"],
-            ["Под зонтом","В домике","Ты","Ля-ля","Папа, дай мяч","Я хочу мяч","Давай играть вместе","На, мяч","На, держи мяч","Ась, лови мяч","Теперь твоя очередь","Давай ещё раз","Спрячься ещё раз","Давай ещё поиграем","Всё, я ухожу","Я больше не хочу","Давай закончим игру","Я тоже хочу","Можно мне тоже?","Можно с вами играть?","Папа, дай яблоко","На, листик"]
-          ];
-          require('fs').writeFileSync('lines.json',JSON.stringify(output));
+          npm install --ignore-scripts --no-save playwright-core@1.51.1
+          python -m http.server 8102 --bind 127.0.0.1 >/dev/null 2>&1 &
+          cat > browser.cjs <<'JS'
+          const {chromium}=require("playwright-core"),assert=require("node:assert/strict");
+          (async()=>{
+           const browser=await chromium.launch({channel:'chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+           const page=await browser.newPage({viewport:{width:1024,height:690}});
+           const root='http://localhost:8102/nikole-library/calls.html?v=800';
+           const errors=[];
+           page.on('pageerror',e=>{console.log('page-error',e);errors.push(e)});
+           page.on('dialog',d=>d.accept());
+           await page.addInitScript(()=>{
+            window.SpeechRecognition=class{
+             start(){window.mic=this;this.onstart()}
+             abort(){window.mic=null}
+            }
+           });
+           await page.goto(root);
+           const tap=(a,p=page)=>p.locator('[data-do="'+a+'"]').click({timeout:7000});
+           const wait=async(s)=>page.waitForFunction(s,null,{timeout:14000});
+           const say=async(t,conf=.97)=>{
+            await wait('!!window.mic');
+            await page.evaluate(([transcript,confidence])=>{window.mic.onresult({results:[{isFinal:true,0:{transcript,confidence}}]})},[t,conf])
+           };
+           const snap=async(name)=>{
+            console.log('snap',name,await page.evaluate(()=>[document.body.scrollHeight,document.body.scrollWidth,document.querySelector('#phrase')?.textContent]));
+            await page.screenshot({path:name+'.png',fullPage:true})
+           };
+           try{
+           await snap('home');
+           await tap('parent');
+           await page.selectOption('[data-goal="0"]','3');
+           assert.equal(await page.locator('.step.current span').innerText(),'Дай мяч');
+           await snap('plan');await tap('lesson');await tap('start');
+           await wait("!document.querySelector('#answerTools').hidden");await tap('show');await snap('lesson');
+           assert((await page.locator('.tile').innerText()).includes('Дай мяч'));
+           await tap('mic');await say('дай');
+           await wait('!!window.mic');await tap('end');
+           await tap('dial1');await tap('start');await tap('mic');await say('тут');
+           await say('му');await wait('!!window.mic');await snap('invite');
+           await say('да');await wait('!!window.mic');assert((await page.locator('.tag').innerText()).includes('Корова'));
+           await snap('cow');await tap('return');await wait('!!window.mic');
+           assert((await page.locator('#phrase').innerText()).includes('листик'));
+           await tap('topics');await snap('topics');await tap('act-rain');await say('ja');
+           await wait('!!window.mic');await tap('show');await snap('rain');
+           await say('домик');await wait('!!window.mic');await say('назад');await wait('!!window.mic');
+           await say('аф');await say('nein');await wait('!!window.mic');await snap('decline');
+           assert((await page.locator('#phrase').innerText()).includes('листик'));
+           await say('ой ой');await wait('!!window.mic');await snap('worm');
+           await say('неизвестная реплика');await page.waitForTimeout(3300);await snap('unknown');
+           await tap('end');
+           await tap('dial8');await tap('start');await wait("!document.querySelector('#answerTools').hidden");await tap('show');await snap('dad');
+           await page.setViewportSize({width:820,height:1100});await snap('vertical');
+           await page.setViewportSize({width:1024,height:610});await snap('short');await tap('topics');await snap('topicshort');await tap('topics');
+           await page.setViewportSize({width:1024,height:690});await tap('mic');await say('Tschüss');
+           await wait('!!document.querySelector(".result")');await tap('home');await tap('parent');
+           let phone=await browser.newPage({viewport:{width:390,height:780}});await phone.goto(root);await tap('parent',phone);
+           await tap('pairHost');await page.waitForFunction("document.querySelector('#pairOut').value.length>10");
+           await phone.fill('#pairIn',await page.inputValue('#pairOut'));await tap('pairPhone',phone);
+           await phone.waitForFunction("document.querySelector('#pairOut').value.length>10");
+           await page.fill('#pairIn',await phone.inputValue('#pairOut'));await tap('pairFinish');
+           await page.waitForFunction("document.querySelector('#codes').hidden",null,{timeout:12000});
+           await tap('home');await tap('dial8');await tap('start');
+           await phone.locator('#remotePad button').filter({hasText:/^Да$/}).click({timeout:9000});
+           await wait("document.querySelector('#phrase').textContent==='Мяч или яблоко?'");
+           console.log('remote ok');await tap('end');
+           assert.equal(errors.length,0);
+           console.log('browser ok')
+           }catch(e){await snap('failure');throw e}finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1})
           JS
-      - name: Synthesize fixed dialogue using Silero v5 voices
-        run: |
-          pip install --quiet 'torch==2.7.1' --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet 'lameenc==1.8.1' numpy omegaconf scipy soundfile
-          curl -fsSL --retry 2 'https://models.silero.ai/models/tts/ru/v5_ru.pt' -o model.pt
-          mkdir voices
-          python <<'PY'
-          import base64, json, io, wave, pathlib, subprocess
-          import lameenc, numpy as np
-          import torch
-          torch.set_num_threads(2)
-          torch.manual_seed(735)
-          model=torch.package.PackageImporter('model.pt').load_pickle('tts_models','model')
-          model.to(torch.device('cpu'))
-          rate=24000
-          for i,lines in enumerate(json.load(open('lines.json'))):
-              speaker=['kseniya','aidar','baya','xenia','eugene','kseniya','baya','xenia','aidar','xenia','kseniya'][i]
-              clips={}
-              for line in dict.fromkeys(lines):
-                  s=line.replace('Николь','Ник+оль').replace('Ась','+Ась').replace('Я +Ась','Я — +Ась').replace('Клео','Кл+ео')
-                  if s[-1] not in '.?!…': s+='.'
-                  try:
-                      data=model.apply_tts(text=s,speaker=speaker,sample_rate=rate).detach().cpu().numpy().flatten()
-                  except Exception as exc:
-                      print('missing',line,exc)
-                      continue
-                  if len(data)<rate*.09 or np.max(abs(data))<.001: continue
-                  data=data*28000
-                  assert len(data)>rate*.09 , line
-                  data=np.int16(data*26000/np.max(abs(data)))
-                  enc=lameenc.Encoder()
-                  enc.set_bit_rate(72)
-                  enc.set_in_sample_rate(rate)
-                  enc.set_channels(1)
-                  enc.set_quality(2)
-                  mp3=enc.encode(data.tobytes())+enc.flush()
-                  clips[line]=base64.b64encode(mp3).decode()
-              pathlib.Path(f'voices/{i}.json').write_text(json.dumps(clips, ensure_ascii=False))
-              print(i,len(clips),flush=True)
-          PY
+          node browser.cjs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: russian-voice-clips
-          path: voices/*.json
-          retention-days: 3
+          name: preview
+          path: "*.png"
+          retention-days: 1
