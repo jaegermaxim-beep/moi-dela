@@ -291,6 +291,8 @@ await say('мыло');await waiting();assert.equal(get().idx,0);
 await say('ми ми ми',.48);assert.equal(get().confirmation,'hit10');assert.equal(get().idx,0);
 await tap('retry');await say('мимими');await waiting();
 assert(spoken.at(-2)[1].includes('Три «ми»'));assert.equal(get().idx,1);
+await say('ля ля ля');await waiting();assert.equal(get().idx,1);assert.equal(spoken.at(-2)[1],'Ля-ля-ля');
+await say('ещё');await waiting();assert.equal(get().idx,1);assert.equal(spoken.at(-2)[1],'Ми-ми-ми');
 await say('в шапку');await waiting();assert.equal(get().turn.line,'Бо-бо-бо');
 await say('бо бо бо');await waiting();
 await say('иди');await waiting();

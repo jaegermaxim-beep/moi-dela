@@ -67,7 +67,9 @@ window.NicoleDuet=(()=>{
   if(/^(еще|еще раз|снова|повтори|nochmal|again)$/.test(w))return 'again10';
   if(!t.song){
    const i=t.options.findIndex(x=>norm(x.word)===w||x.accept.includes(w));
-   return i<0?'':'pick'+i;
+   if(i>=0)return 'pick'+i;
+   const tune=melody(raw);
+   return tune&&tune.includes('-')?'aside10'+tune:'';
   }
   const m=melody(raw);
   if(!m)return '';
@@ -93,6 +95,7 @@ window.NicoleDuet=(()=>{
  function advance(i,idx,d,t,action){
   let next=idx+1,lines=[],item=t.item,hit=action==='hit10';
   if(t.song){
+   d.last=action.startsWith('echo10')?action.slice(6):t.line;
    if(hit){
     const p=praise[i];
     lines.push(p[i===0?(idx===0?0:1+(d.hits+d.visit)%2):(d.hits+d.visit)%3]);

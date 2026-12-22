@@ -1,4 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+process.chdir(__dirname);
 let scope='https://jaegermaxim-beep.github.io/moi-dela/nikole-library/',hooks={},map=new Map(),online=true;
 class Req{constructor(url){this.method='GET';this.url=new URL(url,scope).href}}
 const fetch=async req=>{

@@ -1,4 +1,4 @@
-name: Check musical calls on tablet and phone
+name: Verify musical calls and offline packs from the app directory
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -41,7 +41,7 @@ jobs:
            };
            const snap=async(name)=>{
             console.log('snap',name,await page.evaluate(()=>[document.body.scrollHeight,document.body.scrollWidth,document.querySelector('#phrase')?.textContent]));
-            await page.screenshot({path:name+'.png',fullPage:true})
+            require('fs').mkdirSync('screens',{recursive:true});await page.screenshot({path:'screens/'+name+'.png',fullPage:true})
            };
            try{
            const ready=()=>wait("!document.querySelector('#answerTools').hidden");
@@ -69,5 +69,5 @@ jobs:
         if: always()
         with:
           name: preview
-          path: "*.png"
+          path: "screens/*.png"
           retention-days: 1
