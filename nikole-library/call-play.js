@@ -7,7 +7,7 @@ window.NicolePlay=(()=>{
  const opt=(word,item,reply,to,act='',accept='')=>({word,item,reply,to,act,accept});
  const row=(line,item,...options)=>({line,item,options,word:options[0].word});
  const more=(item,to=0)=>row('Ещё разок?',item,opt('Ещё','🔁','Давай!',to,'nod'),opt('Всё','👐','','end'));
- const groups={lead:'Я командую',friends:'Давай дружить',fun:'Ой, ошибка!',echo:'Повтори за мной',tell:'Я рассказываю',practice:'Мои слова'};
+ const groups={lead:'Я командую',friends:'Давай дружить',fun:'Ой, ошибка!',echo:'Моё эхо',tell:'Я рассказываю',practice:'Мои слова'};
  const badges=['🪄','🤝','🙃','🎤','📖','⭐'];
  const actions={
   'Прыгай':['🐇','Прыг-скок!','jump','прыг|прыг скок|скачи|hopp|spring|jump'],
@@ -235,6 +235,17 @@ window.NicolePlay=(()=>{
  const exact=(x,list)=>!!x&&list.split('|').some(w=>NicoleWords.norm(w)===x);
  function local(t,x,last){
   if(!x)return '';
+  if(t.frames){
+   // A compact retelling in the right order can stand for several pictures.
+   let rest=x,seen=0;
+   for(const [pic,word,reply,aliases] of t.frames){
+    const choices=[word,reply,...aliases.split('|')].map(NicoleWords.norm).sort((a,b)=>b.length-a.length);
+    const match=choices.find(k=>rest===k||rest.startsWith(k+' '));
+    if(!match)break;
+    rest=rest.slice(match.length).trim();seen++;
+   }
+   if(seen===3&&!rest)return 'wholeStory';
+  }
   if(t.verse<2&&x===NicoleWords.norm(t.full))return 'fullSong';
   if(t.commands&&last&&moreWords.includes(x)){
    const i=t.commands.findIndex(c=>c.word===last);

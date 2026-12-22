@@ -386,3 +386,4 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 #frames .frame9:nth-child(2) i{right:15%}
 #frames .frame9:nth-child(3) .portrait{transform:rotate(12deg) scale(1.07)}
 .conversation .caller:not(.sock9) .prop.commandProp{right:7%;top:auto;bottom:6%;font-size:clamp(50px,min(10vw,11dvh),96px)}
+.kid .tile{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

@@ -227,15 +227,28 @@ function switchTools(){
  if(!adultOpen&&(topicsOpen||openTray)){topicsOpen=openTray=false;resetAnswer();drawAnswers();if(enabled)listen()}
  updateChild()
 }
+let hintHeld=false;
 function cancelHold(){clearTimeout(hold);hold=0}
 app.addEventListener('pointerdown',e=>{
+ hintHeld=false;
+ const tile=e.target.closest('button.tile');
+ if(tile&&!adultOpen&&phase==='wait'){
+  cancelHold();
+  const turnId=seq;
+  hold=setTimeout(()=>{
+   hold=0;
+   if(turnId!==seq||phase!=='wait'||!tile.isConnected)return;
+   hintHeld=true;model(Number(tile.dataset.do.slice(-1)))
+  },630);
+  return
+ }
  if(e.target.closest('[data-do="adult"]')&&adultOpen)heldOpen=false;
  if(e.target.closest('[data-do="adult"]')&&!adultOpen){
   cancelHold();heldOpen=false;hold=setTimeout(()=>{hold=0;heldOpen=true;switchTools()},1200)
  }
 });
 for(const event of ['pointerup','pointercancel','pointerleave'])app.addEventListener(event,cancelHold);
-app.addEventListener('contextmenu',e=>{if(e.target.closest('[data-do="adult"]'))e.preventDefault()});
+app.addEventListener('contextmenu',e=>{if(e.target.closest('[data-do="adult"],button.tile'))e.preventDefault()});
 function storyStrip(){
  const strip=$('#frames');
  strip.innerHTML='';
@@ -555,7 +568,7 @@ function drawAnswers(){
  if(phase!=='wait')return;
  const list=inputMenu();
  const topic=P.topics[confirmation];
- const extra=/^imitate[0-9]$/.test(confirmation)?[V.deck['echo'+confirmation.slice(-1)].pic,V.deck['echo'+confirmation.slice(-1)].title]:/^cmd[0-2]$/.test(confirmation)?[turn.commands[+confirmation[3]].item,turn.commands[+confirmation[3]].word]:confirmation==='fullSong'?[turn.item,turn.full]:confirmation==='verse'?[turn.item,M.pieces[who.id][1]]:confirmation==='ballHere'?['⚽','Мяч']:confirmation==='clarify'?['🧺','Выбрать']:topic?[topic[1],topic[3]]:confirmation==='back'?['↩️','Вернуться']:Object.hasOwn(D.social,confirmation)?D.social[confirmation]:null;
+ const extra=confirmation==='wholeStory'?['📖','Моя история']:/^imitate[0-9]$/.test(confirmation)?[V.deck['echo'+confirmation.slice(-1)].pic,V.deck['echo'+confirmation.slice(-1)].title]:/^cmd[0-2]$/.test(confirmation)?[turn.commands[+confirmation[3]].item,turn.commands[+confirmation[3]].word]:confirmation==='fullSong'?[turn.item,turn.full]:confirmation==='verse'?[turn.item,M.pieces[who.id][1]]:confirmation==='ballHere'?['⚽','Мяч']:confirmation==='clarify'?['🧺','Выбрать']:topic?[topic[1],topic[3]]:confirmation==='back'?['↩️','Вернуться']:Object.hasOwn(D.social,confirmation)?D.social[confirmation]:null;
  $('.pick').innerHTML=extra?'<button data-do="confirmWord" class="acceptWord"><span>'+extra[0]+'</span>'+extra[1]+'</button>'+btn('retry','По-другому','repeat','',true):
   shown?list.map(picture).join(''):'';
  $('#tray').hidden=!openTray&&!topicsOpen;
@@ -566,6 +579,7 @@ function drawAnswers(){
 function reveal(){if(phase==='wait'){shown=true;drawAnswers()}}
 function guide(){
  if(phase!=='wait')return;
+ if(askedBall&&!paused)$('#phrase').textContent='Мяч тебе?';
  $('#guide').textContent=recMessage||(!paused&&(turn.verse!==undefined||turn.tune!==undefined)?'Твоя очередь · можно вместе':paused?'Можно продолжить или попрощаться':shown?'Можно сказать или показать':enabled?'Твоя очередь':'Твоя очередь · можно показать');
 }
 function sceneProp(){
@@ -675,7 +689,7 @@ function aside(line,item,act='',restart=true){
 }
 function stopStory(){
  if(!turn||phase==='end')return;
- if(!paused)remember();paused=true;aside(D.social.no[2],'✋','shake');
+ if(!paused)remember();askedBall=false;paused=true;aside(D.social.no[2],'✋','shake');
 }
 function goodbye(done=false){
  resetStage();phase='ending';mood('talk wave');prop('👋');remote.offer('До встречи!');
@@ -693,6 +707,9 @@ function answerAction(a){
  if(a==='confirmWord'&&confirmation){const accepted=confirmation;confirmation='';answerAction(accepted);return}
  if(a==='retry'){resetAnswer();reveal();guide();if(enabled)listen();return}
  if(!paused&&a==='back')return returnToFriend();
+ if(!paused&&a==='wholeStory'&&turn.frames){
+  remember();idx=3;ask();return
+ }
  if(!paused&&/^imitate[0-9]$/.test(a)&&activity()?.group==='echo'){
   const id=+a.slice(-1);
   if(!V.deck['echo'+id])return;
@@ -707,8 +724,7 @@ function answerAction(a){
  }
  if(!paused&&a==='ballHere'&&askedBall)a='pick0';
  if(!paused&&a==='ballHere'){
-  if(!repairCount){askedBall=true;repairCount++;aside('Мяч тебе?','⚽','',true)}
-  else{reveal();guide()}
+  askedBall=true;repairCount++;aside('Мяч тебе?','⚽','',true)
   return
  }
  if(!paused&&Object.hasOwn(P.topics,a)){
@@ -867,7 +883,7 @@ function parents(){
  clips.sort((a,b)=>Number(!a[1].startsWith('Папа')&&!a[1].startsWith('Мама'))-Number(!b[1].startsWith('Папа')&&!b[1].startsWith('Мама')));
  show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям · 9.0</b></nav>'+
  '<h2>Три слова для игры</h2><section><p>На главной карточке слова меняются по очереди. Зайчик, Червячок и Му показывают их в разных звонках. Выберите три слова или закрепите одну цепочку ниже. Касания и ответы микрофона не меняют оценки.</p><div id="daily"></div>'+
- '<label class="split">Экран разговора<select id="child">'+options([[1,'Детский'],[0,'Все инструменты']],+settings.child)+'</select></label><p>Кнопка «Игры» открывает команды, игры с друзьями, шутки, подражание Николь, рассказы и занятия со словами. В игре «Повтори за мной» звук выбирает ребёнок, а герой подхватывает его. Удерживайте верхнюю кнопку с ползунками, чтобы открыть инструменты. Короткое нажатие вернёт детский экран. Ладонь всегда останавливает игру. Если речь непонятна, после подсказки будет ещё одна попытка. Язык меняется кнопкой RU, DE или EN. Чтобы услышать звуки в Safari, проверьте громкость и беззвучный режим. Можно просто показать картинку.</p></section>'+
+ '<label class="split">Экран разговора<select id="child">'+options([[1,'Детский'],[0,'Все инструменты']],+settings.child)+'</select></label><p>Кнопка «Игры» открывает команды, игры с друзьями, шутки, подражание Николь, рассказы и занятия со словами. В игре «Моё эхо» звук выбирает ребёнок, а герой подхватывает его. Удерживайте верхнюю кнопку с ползунками, чтобы открыть инструменты. Короткое нажатие вернёт детский экран. Ладонь всегда останавливает игру. Удерживайте картинку, чтобы послушать пример ответа. Короткое касание выбирает картинку. Если речь непонятна, после подсказки будет ещё одна попытка. Язык меняется кнопкой RU, DE или EN. Чтобы услышать звуки в Safari, проверьте громкость и беззвучный режим. Можно просто показать картинку.</p></section>'+
  '<h2>Игра вместе</h2><section><p>Выберите, что Николь хочет сказать. Отметьте только то, что слышали сами. «Говорит сама» или «Сама вне игры» открывает следующую подсказку. По касаниям и микрофону отметки не ставятся.</p><div id="program"></div><p>Автоподбор возвращает на главную три выбранных слова. Здесь доступна первая незавершённая цепочка. Выберите другую в любой момент. Длинную фразу можно сократить, а ответить можно и одним словом.</p></section>'+
  '<h2>Споём по очереди</h2><section><p>Нажмите «Споём» и выберите героя. Ниже есть восемь песенок со ступеньками от слога к слову и фразе. Можно сразу ответить целой фразой. Подпевайте вместе с ним, потом дайте Николь время ответить. Одного слога или жеста достаточно. Подхватите её звук и произнесите короткую фразу. Крупная картинка помогает сыграть следующий ход, а динамик повторяет образец.</p><p>Для русских слогов выберите RU. Распознавание может пропустить короткий звук. Произношение не оценивается. Никаких отметок за подпевание не ставится.</p></section>'+
  '<h2>Как играть</h2><section><p>Попробуйте один звонок, потом повторите игру с настоящей игрушкой. Сядьте лицом друг к другу. Подхватите жест или слог и добавьте одно слово. Не требуйте повторить. Остановитесь, если Николь устала.</p><p>Ладошка останавливает игру. Кнопка «Картинки» открывает картинки сразу. Кнопка «Вместе» показывает диалог двух друзей. В пульте можно выбрать и неожиданный ответ. При шуме лучше отвечать касанием. У воды отложите экран.</p>'+
@@ -959,6 +975,7 @@ app.addEventListener('change',ev=>{
 });
 app.addEventListener('click',async ev=>{
  const a=ev.target.closest('[data-do]')?.dataset.do;if(!a)return;
+ if(hintHeld&&/^pick[01]$/.test(a)&&ev.detail!==0){hintHeld=false;return}
  if(a==='adult'){
   if(ev.detail===0||adultOpen&&!heldOpen)switchTools();
   else if(!adultOpen)notify('Удерживайте кнопку для настроек');

@@ -240,6 +240,11 @@ await play('echo1');await tap('mic');await say('му');await waiting();
 assert.equal(get().game,'echo2');assert.equal(spoken.at(-1)[1],'Му!');
 await say('му');await waiting();assert.equal(spoken.at(-1)[1],'Му! Корова!');
 await tap('end');await tap('home');
+for(const [id,line] of [[0,'Ась, кап-кап, там!'],[1,'Яблоко, где, ку-ку'],[2,'Кря-кря, му, мама']]){
+ await play('tell'+id);await tap('mic');
+ assert.equal(get().interpret('не '+line),'');
+ await say(line);await waiting();assert.equal(get().idx,3);await tap('end');await tap('home')
+}
 assert.equal(Object.keys(V.deck).length,57);assert.equal(V.goals.length,19);
 for(const d of Object.values(V.deck)){
  for(const id of d.group==='practice'?[0,1,2]:[d.id]){
