@@ -241,3 +241,28 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
  #answerTools{gap:3px}.topicGrid b{font-size:11px}
 }
 
+
+.gameRow{display:flex;gap:14px;margin-bottom:14px}
+.gameRow .today{margin:0;flex:1;min-width:0}
+.choir{background:linear-gradient(115deg,#f2e3ff,#ffdfdc);color:#573484;border-radius:24px;padding:8px 30px;font-size:23px;gap:14px}
+.choir span{font-size:38px;line-height:1;transform:rotate(-9deg)}
+#concertList{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:6;background:#fffaf4;border-radius:30px;box-shadow:0 0 0 100vmax #2b154979,0 16px 32px #27133336;width:min(95vw,870px);max-height:93dvh;overflow:auto;padding:18px}
+.concertTitle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.concertTitle button{background:#ede1fd;color:#543a71}
+#concertList .topicGrid button{display:flex;flex-direction:column;background:#def5ed;min-width:0;font-weight:750;padding:8px 0;gap:4px;border-radius:18px;overflow:hidden}
+#concertList .topicGrid button:nth-child(3n+1){background:#ffe3cf}
+#concertList .topicGrid button:nth-child(3n+2){background:#efe5ff}
+#concertList .portrait{height:min(20dvh,138px)}
+#tray .topicGrid button .portrait,#concertList .topicGrid button .portrait{overflow:hidden}
+#answerTools button[data-do=sing]{color:#573484;background:#f7e8ff}
+#notes{position:absolute;left:7%;top:20%;transform:rotate(-10deg);display:flex;gap:5px;pointer-events:none}
+#notes i{font-style:normal;font-size:clamp(25px,5vw,70px);color:#fff8;transition:transform .25s,color .25s;line-height:1}
+#notes i.played{transform:translateY(-36%) rotate(18deg);color:#fff1ae;text-shadow:0 2px 5px #5341726e}
+@media(max-width:780px){
+ .gameRow{gap:8px}.choir{font-size:16px;gap:5px;padding:6px 14px;flex-direction:column;border-radius:18px}.choir span{font-size:26px}
+ .gameRow .todayIcon,.gameRow .today>svg{display:none}#concertList .portrait{height:min(13dvh,85px)}
+ .concertTitle h2{font-size:21px}.concertTitle button{font-size:13px;padding:5px 9px}
+}
+@media(max-width:540px){#answerTools{max-width:100%}.gameRow .todayText strong{font-size:16px}.gameRow .todayText small{font-size:11px}}
+@media(max-height:510px) and (orientation:landscape){#concertList .topicGrid{grid-template-columns:repeat(5,minmax(0,1fr))}#concertList .portrait{height:min(20dvh,74px)}}
+

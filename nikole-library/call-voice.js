@@ -6,7 +6,7 @@ window.NicoleVoice=(()=>{
  let run=0, source=null, player=null, timeout=0;
  function pack(id){
   if(!packs.has(id)){
-   const p=fetch('./speech'+(id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
+   const p=fetch(id===22?'./music80.json':'./speech'+(id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
     if(!r.ok)throw Error('voice pack unavailable');
     return r.json();
    }).catch(e=>{if(packs.get(id)===p)packs.delete(id);throw e});
@@ -14,7 +14,7 @@ window.NicoleVoice=(()=>{
   }
   return packs.get(id);
  }
- function warm(id){pack(id).catch(()=>{});pack(id+11).catch(()=>{})}
+ function warm(id){pack(id).catch(()=>{});if(id<11)pack(id+11).catch(()=>{})}
  function stop(){
   run++;clearTimeout(timeout);
   cancelAnimationFrame(lipFrame);if(mouth){mouth.classList.remove('sync');mouth=null}
@@ -33,7 +33,7 @@ window.NicoleVoice=(()=>{
   const resume=ctx&&ctx.state!=='running'?ctx.resume().catch(()=>{}):null;
   async function start(){
    const primary=await pack(id);
-   const key=primary[line]?id:(await pack(id+11))[line]?id+11:10;
+   const key=primary[line]||id===22?id:(await pack(id+11))[line]?id+11:10;
    const encoded=(key===id?primary:await pack(key))[line];
    if(token!==run)return;
    if(!encoded)return fail();

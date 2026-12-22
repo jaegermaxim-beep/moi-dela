@@ -88,11 +88,11 @@ window.NicolePlan=(()=>{
   return paths[w].steps[Math.min(1,n)];
  }
  const phrases={
-  rabbit:'заяц|зайка|зайчик|ась|зайчик ась|асю|hase|häschen|bunny|rabbit',
+  rabbit:'заяц|зайка|зайку|зайчик|зайчика|зайца|ась|зайчик ась|асю|hase|häschen|bunny|rabbit',
   worm:'червяк|червячок|червячка|червя|wurm|worm',chick:'пи|пи пи|цыпленок|цыпленка|küken|chick',
   owl:'сова|сову|совушка|eule|owl',bird:'птица|птичка|птичку|тяп тяп|vogel|bird',
   mom:'мама|маму|mama|mom',dad:'папа|папу|пап|papa|dad',
-  moo:'корову|коровка|му му му|корову му|kuh|mu|muu|muh muh',meow:'кошку|клео|киса|кису|котик|котенка|кис кис|kitty',bark:'собачку|собачка|собаку|аф аф аф|woof',
+  moo:'корову|коровка|му му му|корову му|kuh|mu|muu|muh muh',meow:'кошку|клео|киса|кису|котик|котенка|кис кис|kitty',bark:'собачку|собачка|собаку|аф аф аф|гав гав|woof',
   rain:'дождик|дождь|кап кап кап|капкап|regen|rain',song:'песню|песенка|песенку|петь|ля ля ля|пой|sing|singen|lied',eat:'пикник|кушать|есть|essen|hungry',ball:'мяч|мячик|ball|в мяч|с мячом|давай в мяч|играть в мяч'
  };
  const exact=(s,pattern)=>pattern.split('|').includes(s);
