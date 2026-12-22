@@ -11,12 +11,12 @@ global.localStorage={getItem:()=>JSON.stringify(defaults),setItem:(k,v)=>saved=v
 global.requestAnimationFrame=()=>1;global.cancelAnimationFrame=()=>{};
 global.confirm=()=>true;
 global.SpeechRecognition=class{start(){mic=this;this.onstart()}abort(){mic=null}};
-const voices=Array.from({length:11},(_,i)=>({...require('./speech71/'+i+'.json'),...require('./speech80/'+i+'.json')}));
-voices[22]=require('./music80.json');
+const voices=Array.from({length:11},(_,i)=>({...require('./speech71/'+i+'.json'),...require('./speech80/'+i+'.json'),...require('./speech90/'+i+'.json')}));
+voices[22]=require('./music80.json');voices[23]=require('./music90.json');
 let playTask;
-global.NicoleVoice={warm(){},stop(){clearTimeout(playTask)},play(ctx,id,line,pace,start,end){assert(voices[id][line],'missing audio '+id+' '+line);spoken.push([id,line]);start();playTask=setTimeout(end,90)}};
-for(let x of ['art','stories','words','plan','music','remote'])require('./call-'+x+'.js');
-vm.runInThisContext(fs.readFileSync('calls.js','utf8').replace(/\}\)\(\);\s*$/,'window.testApi=()=>({phase,idx,turn,paused,shown,lastItem,teaching,actor,enabled,interpret,confirmation,answerAction,settings,who,invite,game,trail,target,longWord,noteWord,pictureTime,paceSamples,topicsOpen});})();'));
+global.NicoleVoice={warm(){},stop(){clearTimeout(playTask)},play(ctx,id,line,pace,start,end){assert(voices[id][line]||voices[10][line],'missing audio '+id+' '+line);spoken.push([id,line]);start();playTask=setTimeout(end,90)}};
+for(let x of ['art','stories','words','plan','music','remote','play'])require('./call-'+x+'.js');
+vm.runInThisContext(fs.readFileSync('calls.js','utf8').replace(/\}\)\(\);\s*$/,'window.testApi=()=>({phase,idx,turn,paused,shown,lastItem,teaching,actor,enabled,interpret,confirmation,answerAction,settings,who,invite,game,trail,target,longWord,noteWord,pictureTime,paceSamples,topicsOpen,repairCount,lastCmd,activity,adultOpen,picksToday});})();'));
 const tap=a=>listeners.click({target:{closest:()=>({dataset:{do:a}})}});
 const get=()=>testApi();
 async function tick(){
@@ -161,5 +161,104 @@ await begin(0);await tap('sing');await waiting();assert.equal(get().game,'song')
 await tick();await tick();await waiting();assert.equal(get().idx,0);
 await tap('return');await waiting();assert(!get().game);await tap('end');
 console.log('All ten duets: partial syllable, phrase, repeat, decline, exit, silence and return passed');
+
+const V=NicolePlay;
+const play=async key=>{await tap('play-'+key);await tap('start');await waiting()};
+for(const [id,p] of NicoleMusic.pieces.entries()){
+ await tap('tune'+id);await tap('start');await waiting();await tap('mic');
+ await say(p[1],.4);assert.equal(get().confirmation,'verse');await tap('confirmWord');await waiting();
+ assert.equal(get().idx,2);assert.equal(spoken.at(-2)[1],p[2]);await tap('end');
+}
+for(let [id,route,...cases] of [
+ [8,[],['да папа','pick0'],['неа','pick1'],['нет спасибо','pick1'],['не хочу мяч','pick1'],['не да','']],
+ [1,[],['ку-ку','pick0'],['вот я','pick0']],
+ [1,[0],['листик','pick0'],['на лист','pick0']],
+ [2,[0],['ням ням','clarify'],['груша','pick1']],
+ [2,[0,1],['да','pick0'],['на грушу','pick0'],['не дам','no']],
+ [5,[0,0],['я тоже','pick0'],['можно мне','pick0'],['ich auch','pick0']],
+ [9,[0,0],['ля-ля','pick1'],['спеть','pick1'],['обнять мишку','pick0']],
+ [0,[0],['мяч','ballHere'],['ась дай','pick0'],['можно мне','pick1'],['дай яблоко','']],
+ [0,[0,0,0],['ага','pick0'],['больше не хочу','no']],
+ [7,[0,0],['я лечу','pick0'],['я тоже','pick0']]
+]){
+ await begin(id);for(const n of route)await pick(n);
+ for(const [x,a] of cases)assert.equal(get().interpret(x),a,id+' '+x);
+ await tap('end')
+}
+await begin(0);await pick();await tap('mic');await say('мяч');await waiting();
+assert(!get().invite);assert.equal(spoken.at(-1)[1],'Мяч тебе?');await say('да');await waiting();assert.equal(get().idx,2);await tap('end');
+await begin(2);await tap('mic');await say('му');await say('ням ням');await waiting();assert.equal(get().idx,1);assert(!get().lastItem);
+await say('грушу');await waiting();assert.equal(get().lastItem,'🍐');await tap('end');
+await begin(1);await tap('mic');await say('что-то чужое');await waiting();await until(()=>!!mic);
+await say('опять другое');await waiting();while(tasks.size)await tick();assert(!mic);assert.equal(get().idx,0);await tap('end');
+let checks=0;
+for(const d of Object.values(V.deck)){
+ await play(d.key);
+ for(let i=0;i<d.turns.length;i++){
+  const t=d.turns[i];assert.equal(get().turn.line,t.line,d.key);assert(t.options.length<=2);
+  await tap('model');await waiting();
+  for(let [j,o] of t.options.entries()){
+   const a=get().interpret(o.word);
+   assert(a.startsWith('pick')||a.startsWith('cmd')||a==='done',d.key+' '+o.word+' '+a);
+   if(o.to==='end')continue;
+   await pick(j);assert.equal(get().idx,o.to,d.key);checks++;
+   await tap('undo');await waiting();assert.equal(get().idx,i);
+  }
+  if(i+1<d.turns.length){
+   const j=t.options.findIndex(o=>o.to===i+1);
+   if(j===-1)break;
+   await pick(j);
+  }
+ }
+ await tap('end')
+}
+for(const [k,d] of Object.entries(V.deck)){
+ if(d.group!=='lead'||!d.turns[0].commands)continue;
+ await play(k);await tap('mic');
+ for(const c of d.turns[0].commands){
+  await say(c.word);await waiting();assert.equal(get().lastCmd,c.word);
+  await say('ещё');await waiting();assert.equal(get().lastCmd,c.word)
+ }
+ await say('пока');await until(()=>get().phase==='end');await tap('home')
+}
+await play('mine');await tap('mic');await say('нет');await waiting();assert.equal(get().idx,1);assert(!get().paused);await tap('end');
+await play('echo1');await tap('mic');
+for(const phrase of ['Кап-кап!','Кап-кап! Вода!','Вода капает!']){
+ await say('кап кап');await waiting();assert(spoken.slice(-2).some(x=>x[1]===phrase))
+}
+await tap('end');
+await tap('parent');await listeners.change({target:{dataset:{daily:'0'},value:'5',id:''}});assert.deepEqual(get().picksToday(),[5,0,4]);await tap('home');
+for(const [id,tune,w,line,reply] of V.songs){
+ await play('melody'+id);await tap('mic');await say(line);
+ await waiting();assert.equal(get().idx,3);assert.equal(spoken.at(-2)[1],reply);
+ await say('ещё');await waiting();assert.equal(get().idx,0);await say(tune);await waiting();assert.equal(get().idx,1);
+ await say(w);await waiting();assert.equal(get().idx,2);
+ await say(line);await waiting();assert.equal(get().idx,3);
+ await say('всё');await until(()=>get().phase==='end');await tap('home');
+}
+await play('echo1');await tap('mic');await say('му');await waiting();
+assert.equal(get().game,'echo2');assert.equal(spoken.at(-1)[1],'Му!');
+await say('му');await waiting();assert.equal(spoken.at(-1)[1],'Му! Корова!');
+await tap('end');await tap('home');
+for(const [id,line] of [[0,'Ась, кап-кап, там!'],[1,'Яблоко, где, ку-ку'],[2,'Кря-кря, му, мама']]){
+ await play('tell'+id);await tap('mic');
+ assert.equal(get().interpret('не '+line),'');
+ await say(line);await waiting();assert.equal(get().idx,3);await tap('end');await tap('home')
+}
+assert.equal(Object.keys(V.deck).length,57);assert.equal(V.goals.length,19);
+for(const d of Object.values(V.deck)){
+ for(const id of d.group==='practice'?[0,1,2]:[d.id]){
+  for(const t of d.turns){
+   const speaker=t.verse!==undefined?23:id;
+   assert(voices[speaker][t.line],id+' '+t.line);
+   for(const o of t.options){
+    if(o.reply)assert(voices[speaker][o.reply],id+' '+o.reply);
+    if(t.verse===undefined)assert(voices[10][o.word],o.word);
+   }
+   if(t.goal)assert(voices[10][t.goal.phrase],t.goal.phrase);
+  }
+ }
+}
+console.log('Version 9.0. All 10 song shortcuts, context, retry, boundaries, echo, rotating goals and '+Object.keys(V.deck).length+' games, '+checks+' choices passed');
 
 })().catch(e=>{console.error(e,spoken.slice(-6));process.exitCode=1})

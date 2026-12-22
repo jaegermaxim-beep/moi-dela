@@ -6,7 +6,7 @@ window.NicoleVoice=(()=>{
  let run=0, source=null, player=null, timeout=0;
  function pack(id){
   if(!packs.has(id)){
-   const p=fetch(id===22?'./music80.json':'./speech'+(id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
+   const p=fetch(id===23?'./music90.json':id===22?'./music80.json':'./speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
     if(!r.ok)throw Error('voice pack unavailable');
     return r.json();
    }).catch(e=>{if(packs.get(id)===p)packs.delete(id);throw e});
@@ -14,10 +14,10 @@ window.NicoleVoice=(()=>{
   }
   return packs.get(id);
  }
- function warm(id){pack(id).catch(()=>{});if(id<11)pack(id+11).catch(()=>{})}
+ function warm(id){pack(id).catch(()=>{});if(id<11){pack(id+11).catch(()=>{});pack(id+33).catch(()=>{})}}
  function stop(){
   run++;clearTimeout(timeout);
-  cancelAnimationFrame(lipFrame);if(mouth){mouth.classList.remove('sync');mouth=null}
+  cancelAnimationFrame(lipFrame);if(mouth){mouth.classList.remove('sync','roundLip','sealedLip');mouth=null}
   if(source){source.onended=null;try{source.stop()}catch{}source.disconnect();source=null}
   if(player){player.onended=player.onerror=null;player.pause();player.removeAttribute('src');player=null}
  }
@@ -32,9 +32,12 @@ window.NicoleVoice=(()=>{
   timeout=setTimeout(fail,4800);
   const resume=ctx&&ctx.state!=='running'?ctx.resume().catch(()=>{}):null;
   async function start(){
-   const primary=await pack(id);
-   const key=primary[line]||id===22?id:(await pack(id+11))[line]?id+11:10;
-   const encoded=(key===id?primary:await pack(key))[line];
+   let encoded,key;
+   for(const candidate of new Set(id===22||id===23?[id]:[id,id+11,id+33,10,21,43])){
+    if(token!==run)return;
+    const bank=await pack(candidate).catch(()=>null);
+    if(bank&&Object.hasOwn(bank,line)){encoded=bank[line];key=candidate;break}
+   }
    if(token!==run)return;
    if(!encoded)return fail();
    const cacheKey=key+'|'+line;
@@ -61,9 +64,14 @@ window.NicoleVoice=(()=>{
      if(face&&node.buffer.getChannelData){
       const pcm=node.buffer.getChannelData(0),rate=node.buffer.sampleRate,t0=ctx.currentTime;
       mouth=face;face.classList.add('sync');
+      // Approximate visible lip cues, timed to playback rather than microphone input.
+      const letters=line.toLowerCase().replace(/[^а-яё]/g,'');
       function lips(){
        if(token!==run)return;
        const off=Math.floor((ctx.currentTime-t0)*rate*pace);
+       const letter=letters[Math.floor(Math.max(0,off/rate-.06)*letters.length/Math.max(.05,node.buffer.duration-.16))]||'';
+       face.classList.toggle('roundLip',id>=8&&id<=10&&/[уоёю]/.test(letter));
+       face.classList.toggle('sealedLip',id>=8&&id<=10&&/[мпб]/.test(letter));
        let energy=0;
        for(let j=off;j<off+560&&j<pcm.length;j+=4)energy+=pcm[j]*pcm[j];
        const v=Math.min(1,1.04*Math.sqrt(energy));
