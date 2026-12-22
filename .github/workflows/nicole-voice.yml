@@ -1,4 +1,4 @@
-name: Record Russian phrases for interactive stories
+name: Check child view, voice retries, gestures, story links and paired play
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -8,64 +8,80 @@ permissions:
 jobs:
   clips:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Extract game script
+      - name: Browser simulation
         run: |
-          node <<'JS'
-          global.window=global;
-          require('./nikole-library/call-stories.js');
-          const output=[["Я готов!","Прыг-скок!","Ещё выше!","Слушаю!","Стою!","Сейчас я играю. Потом ты.","Спасибо! Теперь ты!","Вот мяч!","Машинка едет!","Би-би! Поехали!","Стоим!","Носок на ушко!","Ой! Носок на ногу!","Ась!","Твой ход!","Ась! Иди!","Ась, иди сюда!","Твоя история!","Зайчик идёт.","А потом?","Капает дождик!","А дальше?","Зайчик дома!","Зайчик идёт. Капает дождик. Зайчик дома!","Вот груша!","На, груша!","Ещё или всё?","До встречи!","Ещё яблоко?","Хорошо, уберу.","Иду к тебе!","Шарик летит!","Летит ещё выше!","Покажешь?","Я смотрю!","Мы играем!","И ты с нами!","Мы играем в мяч.","Мишка застрял!","Вот он!","Коробка закрыта.","Открываю!","Тише…","Баю-бай.","Дашь яблоко?","Мишка упал.","Обнимем мишку!","Ой, темно!","Я с тобой!","Ты где?","Вот ты где!","Где звезда?","А вот и она!","Какой большой!","Кап-кап!","Вытрем нос!","Мяч укатился!","Нашёлся!","Покажи, что хочешь.","Я тебя слушаю.","Мяч тебе?","Мяч у тебя!","Яблоко или груша?","Я помогу!","Ой!","Да, мяч!"],["Я готов!","Слушаю!","Иду к тебе!","Кап-кап!","Твой ход!","Кап-кап! Вода!","Вода капает!","Твоя история!","Вот яблоко!","А потом?","Червячок спрятался!","А дальше?","Вот яблоко. Червячок спрятался. Ку-ку!","Вот груша!","На, груша!","Ещё или всё?","До встречи!","Ещё яблоко?","Хорошо, уберу.","Я тут!","Шарик летит!","Летит ещё выше!","Покажешь?","Я смотрю!","Мы играем!","И ты с нами!","Мы играем в мяч.","Можно! Лови!","Мишка застрял!","Вот он!","Коробка закрыта.","Открываю!","Тише…","Баю-бай.","Дашь яблоко?","Мишка упал.","Обнимем мишку!","Ой, темно!","Я с тобой!","Ты где?","Где звезда?","А вот и она!","Вот мяч!","Какой большой!","Вытрем нос!","Покажи, что хочешь.","Я тебя слушаю.","Мяч тебе?","Мяч у тебя!","Яблоко или груша?","Я помогу!","Ой!","Да, мяч!"],["Я готова!","Ням-ням! Груша!","Пью молоко!","Слушаю!","Стою!","Какое яблоко!","Ой! Банан! Спасибо!","Му!","Твой ход!","Му! Корова!","Корова идёт!","Твоя история!","Утёнок зовёт!","А потом?","Му помогает!","А дальше?","Мама рядом!","Утёнок зовёт. Му помогает. Мама рядом!","Вот груша!","Ещё или всё?","До встречи!","Ещё яблоко?","Хорошо, уберу.","Я тут!","Иду к тебе!","Шарик летит!","Летит ещё выше!","Покажешь?","Я смотрю!","Мы играем!","И ты с нами!","Мы играем в мяч.","Можно! Лови!","Мишка застрял!","Вот он!","Коробка закрыта.","Открываю!","Тише…","Баю-бай.","Дашь яблоко?","Мишка упал.","Обнимем мишку!","Ой, темно!","Я с тобой!","Ты где?","Вот ты где!","Где звезда?","А вот и она!","Вот мяч!","Какой большой!","Кап-кап!","Вытрем нос!","Покажи, что хочешь.","Я тебя слушаю.","Мяч тебе?","Мяч у тебя!","Яблоко или груша?","Я помогу!","Ой!","Да, мяч!"],["Я готова!","Баю-бай.","Уже встаю!","Слушаю!","Поймала!","У меня ведёрко.","На, держи!","Конечно! На!","Теперь тебе лопатку?","На, копай!","Хорошо, уберу.","Мяу!","Твой ход!","Мяу! Киса!","Киса спит.","Покажи, что хочешь.","Я тебя слушаю.","Мяч тебе?","Мяч у тебя!","Яблоко или груша?","Я помогу!","Ой!","Да, мяч!"],["Я готова!","Слушаю!","Можно взять мишку?","Твой мишка. Не беру.","Спасибо! Возвращаю.","Мишка застрял!","Помогаю. Вот он!","Папа спешит на помощь!","Съем ложку!","Ой! Ложкой едят кашу!","Аф!","Твой ход!","Аф! Собака!","Аф бежит!","Покажи, что хочешь.","Я тебя слушаю.","Мяч тебе?","Мяч у тебя!","Хорошо, уберу.","Яблоко или груша?","Я помогу!","Ой!","Да, мяч!"],["Я готов!","Ищу, ищу!","Иду к тебе!","Слушаю!","Стою!","Мы с Асей играем.","Можно! Держи!","Моя очередь!","Спасибо! Теперь ты!","Хорошо, лови ещё!","Му! Я корова!","Пи-пи! Я цыплёнок!","Пи-пи!","Твой ход!","Пи-пи! Тут!","Пи тут!","Покажи, что хочешь.","Я тебя слушаю.","Мяч тебе?","Мяч у тебя!","Хорошо, уберу.","Яблоко или груша?","Я помогу!","Ой!","Да, мяч!"],["Я готова!","Баю-бай.","Слушаю!","Уже встаю!","Покажи, что хочешь.","Твой ход!","Я тебя слушаю.","Мяч тебе?","Мяч у тебя!","Хорошо, уберу.","Яблоко или груша?","Я помогу!","Ой!","Да, мяч!"],["Я готова!","Лечу!","Я в гнезде!","Слушаю!","Ля-ля!","Твой ход!","Ля-ля! Пой!","Пой ещё!","Покажи, что хочешь.","Я тебя слушаю.","Мяч тебе?","Мяч у тебя!","Хорошо, уберу.","Яблоко или груша?","Я помогу!","Ой!","Да, мяч!"],["Я готов!","Прыг-скок!","Ещё выше!","Слушаю!","Стою!","Ням-ням!","Твой ход!","Ням-ням! Дай!","Дай яблоко!","Покажи, что хочешь.","Я тебя слушаю.","Мяч тебе?","Мяч у тебя!","Хорошо, уберу.","Яблоко или груша?","Я помогу!","Ой!","Да, мяч!"],["Я готова!","Иду к тебе!","Слушаю!","Стою!","Покажи, что хочешь.","Твой ход!","Я тебя слушаю.","Мяч тебе?","Мяч у тебя!","Хорошо, уберу.","Яблоко или груша?","Я помогу!","Ой!","Да, мяч!"],["Да, мяч!","Мяч тебе?","Мяч у меня.","Мяч у тебя!","Вот листик!","На, листик!","Дай листик!","Я помогу!","Листик или яблоко?","Яблоко или груша?","Да, яблоко!","Грушу или яблоко?","Покажи, что хочешь.","Твой ход!","Я тебя слушаю.","Ты тоже!","Лови!","Мяч укатился!","Нашёлся!","На, держи!","Тут мяч!","Ля-ля! Поём.","Что выберешь?","Хорошо, уберу.","Можно!","Всё, пока!","Дай мяч!","Я тут!","Иди сюда!","Папа, дай!","Я тоже!","Пой ещё!","Мишке бо-бо.","Дай грушу!","На, мяч!","Иди ко мне!","Я пою!","Прыгай","Выше","Беги","Папа","Я помогу","Давай!","Папа, иди","Мама, дай","У","Ма-ма","Па-па","Бо-бо","Я готов!","Прыг-скок!","Ещё выше!","Слушаю!","Стою!","Спрячься","Прячусь!","Вылезай","Ку-ку! Я тут!","Иду к тебе!","Я готова!","Ешь","Ням-ням! Груша!","Пей","Пью молоко!","Спи","Баю-бай.","Вставай","Уже встаю!","Лови","Поймала!","Бегу!","Ищи","Ищу, ищу!","Ля-ля-ля!","Лети","Лечу!","Сядь","Я в гнезде!","Мы с Асей играем.","И ты с нами! Лови!","Можно! Держи!","Моя очередь!","Спасибо! Теперь ты!","Хорошо, лови ещё!","Ещё разок?","У меня ведёрко.","Конечно! На!","Теперь тебе лопатку?","На, копай!","Сейчас я играю. Потом ты.","Подожду","Вот мяч!","Машинка едет!","Би-би","Би-би! Поехали!","Стоим!","Можно взять мишку?","Моё","Твой мишка. Не беру.","Спасибо! Возвращаю.","Мишка застрял!","Помогаю. Вот он!","Папа спешит на помощь!","Какое яблоко!","Ой!","Ой! Банан! Спасибо!","Банан","Носок на ушко!","Ой! Носок на ногу!","На ногу","Съем ложку!","Ой! Ложкой едят кашу!","Кашу","Му! Я корова!","Пи-пи! Я цыплёнок!","Цыплёнок","Я слушаю!","Кап-кап","Кап-кап!","Кап-кап! Вода!","Вода капает!","Му!","Му! Корова!","Корова идёт!","Аф","Аф!","Аф! Собака!","Аф бежит!","Мяу!","Мяу! Киса!","Киса спит.","Ля-ля!","Ля-ля! Пой!","Ась","Ась!","Ась! Иди!","Ась, иди сюда!","Пи-пи","Пи-пи!","Пи-пи! Тут!","Пи тут!","Ням-ням","Ням-ням!","Ням-ням! Дай!","Дай яблоко!","Твоя история!","Зайчик идёт.","Дальше","А потом?","Капает дождик!","А дальше?","Дом","Зайчик дома!","Зайчик идёт. Капает дождик. Зайчик дома!","Вот яблоко!","Где?","Червячок спрятался!","Ку-ку","Вот яблоко. Червячок спрятался. Ку-ку!","Кря-кря","Утёнок зовёт!","Му помогает!","Мама рядом!","Утёнок зовёт. Му помогает. Мама рядом!","У меня мяч.","На, лови!","Вот груша!","Хочу","На, груша!","Хочу грушу!","Ещё или всё?","До встречи!","Ещё яблоко?","Не хочу","Не хочу яблоко.","Шарик летит!","Летит ещё выше!","Ещё раз!","Покажешь?","Я смотрю!","Мы играем!","И ты с нами!","Я тоже хочу!","Мы играем в мяч.","Можно! Лови!","Вот он!","Помоги мне!","Коробка закрыта.","Открой","Открываю!","Открой коробку!","Тише…","Спит","Мишка спит.","Дашь яблоко?","Спасибо!","Мишка упал.","Больно","Обнимем мишку!","Мишке больно.","Ой, темно!","Страшно","Я с тобой!","Мне страшно.","Ты где?","Вот ты где!","Где звезда?","А вот и она!","Вон там!","Большой","Какой большой!","Большой мяч!","Мокрый","Вытрем нос!","Мокрый нос!"]];
-          require('fs').writeFileSync('lines.json',JSON.stringify(output));
+          npm install --ignore-scripts --no-save playwright-core@1.51.1
+          python -m http.server 8102 --bind 127.0.0.1 >/dev/null 2>&1 &
+          cat > browser.cjs <<'JS'
+          const {chromium}=require("playwright-core"),assert=require("node:assert/strict");
+          (async()=>{
+           const browser=await chromium.launch({channel:'chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+           const page=await browser.newPage({viewport:{width:1024,height:690}});
+           const root='http://localhost:8102/nikole-library/calls.html?v=900';
+           const errors=[];
+           page.on('pageerror',e=>{console.log('page-error',e);errors.push(e)});
+           page.on('dialog',d=>d.accept());
+           await page.addInitScript(()=>{
+            window.SpeechRecognition=class{
+             start(){window.mic=this;this.onstart()}
+             abort(){window.mic=null}
+            }
+           });
+           await page.goto(root);
+           const tap=(a,p=page)=>p.locator('[data-do="'+a+'"]').click({timeout:7000});
+           const wait=async(s)=>page.waitForFunction(s,null,{timeout:14000});
+           const say=async(t,conf=.97)=>{
+            await wait('!!window.mic');
+            await page.evaluate(([transcript,confidence])=>{window.mic.onresult({results:[{isFinal:true,0:{transcript,confidence}}]})},[t,conf])
+           };
+           const snap=async(name)=>{
+            console.log('snap',name,await page.evaluate(()=>[document.body.scrollHeight,document.body.scrollWidth,document.querySelector('#phrase')?.textContent]));
+            await page.screenshot({path:name+'.png',fullPage:true})
+           };
+           try{
+           await snap('home');
+           await tap('games');await snap('games');await tap('set-lead');await snap('commands');
+           await tap('play-lead0');await tap('start');
+           const ready=()=>wait("!document.querySelector('#answerTools').hidden");
+           const tile=()=>wait('!!document.querySelector(".tile")');
+           await ready();await tap('mic');await say('выше');await wait('!!window.mic');await tile();await snap('lead');
+           await say('ещё');await wait('!!window.mic');await say('пока');await wait('!!document.querySelector(".result")');await tap('home');
+           await tap('dial8');await tap('start');await tile();await snap('dad');
+           await page.setViewportSize({width:390,height:732});await snap('phone');
+           await page.setViewportSize({width:820,height:1060});await snap('tablet');
+           await page.setViewportSize({width:1024,height:690});
+           await page.locator('[data-do="adult"]').click({delay:1400});
+           await snap('adult');await tap('mic');await say('да папа');await wait('!!window.mic');await say('странный ответ');await wait('!!window.mic');await snap('retry');await say('яблоко');await wait('!!window.mic');await tap('end');
+           await tap('concert');await tap('tune0');await tap('start');await tap('mic');await say('дай мяч');await wait('!!window.mic');await snap('song');await tap('end');
+           await tap('parent');await snap('parent');await page.selectOption('[data-daily="0"]','5');await tap('home');
+           await page.goto(root.split('calls.html')[0]);await page.locator('[data-worm="0"]').click({timeout:6000});await snap('worm1');await page.locator('[data-worm="1"]').click({timeout:6000});await snap('worm2');await page.locator('[data-worm="2"]').click({timeout:6000});await snap('worm3');
+           await page.locator('a[href*="tell=1"]').click({timeout:6000});await tap('start');await tile();await snap('tell');
+           await page.setViewportSize({width:390,height:730});await snap('tellphone');await page.setViewportSize({width:810,height:375});await snap('tellshort');
+           await page.setViewportSize({width:1024,height:690});await tap('mic');await say('яблоко');await say('где');await say('ку ку');await say('всё');await wait('!!document.querySelector(".result")');await snap('end');await tap('home');await tap('parent');
+           let phone=await browser.newPage({viewport:{width:390,height:780}});await phone.goto(root);await tap('parent',phone);
+           await tap('pairHost');await page.waitForFunction("document.querySelector('#pairOut').value.length>10");
+           await phone.fill('#pairIn',await page.inputValue('#pairOut'));await tap('pairPhone',phone);
+           await phone.waitForFunction("document.querySelector('#pairOut').value.length>10");
+           await page.fill('#pairIn',await phone.inputValue('#pairOut'));await tap('pairFinish');
+           await page.waitForFunction("document.querySelector('#codes').hidden",null,{timeout:12000});
+           await tap('home');await tap('dial8');await tap('start');
+           await phone.locator('#remotePad button').filter({hasText:/^Да$/}).click({timeout:9000});
+           await wait("document.querySelector('#phrase').textContent==='Мяч или яблоко?'");
+           console.log('remote ok');await tap('end');
+           assert.equal(errors.length,0);
+           console.log('browser ok')
+           }catch(e){await snap('failure');throw e}finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1})
           JS
-      - name: Synthesize fixed dialogue using Silero v5 voices
-        run: |
-          pip install --quiet 'torch==2.7.1' --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet 'lameenc==1.8.1' numpy omegaconf scipy soundfile
-          curl -fsSL --retry 2 'https://models.silero.ai/models/tts/ru/v5_ru.pt' -o model.pt
-          mkdir voices
-          python <<'PY'
-          import base64, json, io, wave, pathlib, subprocess
-          import lameenc, numpy as np
-          import torch
-          torch.set_num_threads(2)
-          torch.manual_seed(735)
-          model=torch.package.PackageImporter('model.pt').load_pickle('tts_models','model')
-          model.to(torch.device('cpu'))
-          rate=24000
-          for i,lines in enumerate(json.load(open('lines.json'))):
-              speaker=['kseniya','aidar','baya','xenia','eugene','kseniya','baya','xenia','aidar','xenia','kseniya'][i]
-              clips={}
-              for line in dict.fromkeys(lines):
-                  s=line.replace('Николь','Ник+оль').replace('Ась','+Ась').replace('Я +Ась','Я — +Ась').replace('Клео','Кл+ео')
-                  if s[-1] not in '.?!…': s+='.'
-                  try:
-                      data=model.apply_tts(text=s,speaker=speaker,sample_rate=rate).detach().cpu().numpy().flatten()
-                  except Exception as exc:
-                      print('missing',line,exc)
-                      continue
-                  if len(data)<rate*.09 or np.max(abs(data))<.001: continue
-                  data=data*28000
-                  assert len(data)>rate*.09 , line
-                  data=np.int16(data*26000/np.max(abs(data)))
-                  enc=lameenc.Encoder()
-                  enc.set_bit_rate(72)
-                  enc.set_in_sample_rate(rate)
-                  enc.set_channels(1)
-                  enc.set_quality(2)
-                  mp3=enc.encode(data.tobytes())+enc.flush()
-                  clips[line]=base64.b64encode(mp3).decode()
-              pathlib.Path(f'voices/{i}.json').write_text(json.dumps(clips, ensure_ascii=False))
-              print(i,len(clips),flush=True)
-          PY
+          node nikole-library/calls.test.cjs && node browser.cjs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: russian-voice-clips
-          path: voices/*.json
-          retention-days: 3
+          name: preview
+          path: "*.png"
+          retention-days: 1

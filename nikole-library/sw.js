@@ -1,7 +1,7 @@
-/* Nicole stories offline shell v8.0 — stories and interactive calls */
-const CACHE="nikole-books-v35";
-const ASSETS=["./","./calls.html","./calls.css?v=800","./call-voice.js?v=800","./call-words.js?v=800","./call-plan.js?v=800","./call-music.js?v=800","./call-remote.js?v=800","./calls.js?v=800","./call-art.js","./call-stories.js?v=800","./index.html","./scene-art.js","./animal-games.js","./calm-scenes.js","./dress-scenes.js","./story-upgrade.js","./tablet.css","./manifest.webmanifest","./icon.svg"];
-const speech=['71','80'].flatMap(v=>Array.from({length:11},(_,i)=>'./speech'+v+'/'+i+'.json'));
+/* Nicole stories offline shell v9.0 — stories and interactive calls */
+const CACHE="nikole-books-v36";
+const ASSETS=["./","./calls.html","./calls.css?v=900","./call-voice.js?v=900","./call-words.js?v=900","./call-plan.js?v=900","./call-music.js?v=900","./call-remote.js?v=900","./call-play.js?v=900","./calls.js?v=900","./call-art.js","./call-stories.js?v=900","./index.html","./scene-art.js","./animal-games.js","./calm-scenes.js","./dress-scenes.js","./story-upgrade.js","./tablet.css","./manifest.webmanifest","./icon.svg"];
+const speech=['71','80','90'].flatMap(v=>Array.from({length:11},(_,i)=>'./speech'+v+'/'+i+'.json'));
 speech.push("./music80.json");
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(asset=>new Request(asset,{cache:"reload"})))).then(async()=>{

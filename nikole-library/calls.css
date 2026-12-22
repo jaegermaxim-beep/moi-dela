@@ -266,3 +266,105 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 @media(max-width:540px){#answerTools{max-width:100%}.gameRow .todayText strong{font-size:16px}.gameRow .todayText small{font-size:11px}}
 @media(max-height:510px) and (orientation:landscape){#concertList .topicGrid{grid-template-columns:repeat(5,minmax(0,1fr))}#concertList .portrait{height:min(20dvh,74px)}}
 
+
+/* 9.0. Large story props and a quiet, child-facing call surface. */
+.conversation.kid .tool:not(.lock9),.conversation.kid #answerTools,.conversation.kid #answerTools[hidden],.conversation.kid .hear{display:none!important}
+.lock9{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:none}
+.lock9[aria-expanded=true]{background:#765394;color:white}
+.kid .tag{background:#ffffffc9}
+.kid .actions{gap:clamp(15px,4vw,36px)}
+.kid .actions .round{width:clamp(53px,8.5dvh,78px);height:clamp(53px,8.5dvh,78px)}
+#mic.hearing{background:#037960;animation:pulse 1.65s ease infinite}
+#mic.on:not(.hearing){background:#e2f5ee;color:#17795f;box-shadow:none}
+.kid .choice .tile{border-radius:26px}
+.kid .choice .tile span{height:clamp(78px,16dvh,162px)}
+.kid .tile span .portrait{width:58%;height:100%;top:0;left:1%}
+.kid .tile span em{left:50%;bottom:8%}
+.kid .choice .tile strong{font-size:clamp(15px,2.4vw,24px)}
+.kid .tile span .gesture,.choice .tile span .gesture{height:100%;width:100%;max-width:180px}
+.gesture .lift{animation:point9 1.6s ease infinite;transform-origin:center}
+@keyframes point9{50%{transform:translateY(-5px)}}
+.gameRow .newGames{color:#925016;background:#ffedc5;box-shadow:0 4px 0 #e9c78e}
+.playRoom{max-width:1080px}
+.playRoom nav{margin-bottom:clamp(14px,3vh,32px)}
+.playRoom nav h2{text-align:center}
+.playGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,42%),1fr));gap:16px}
+.playGrid.sets{grid-template-columns:repeat(3,minmax(0,1fr))}
+.playCard{min-width:0;flex-direction:column;gap:0;overflow:hidden;padding:0 0 11px;background:linear-gradient(150deg,#ffffff8c,transparent 70%),var(--wash);border:4px solid #fff;box-shadow:0 5px 0 #8e6e7620,0 12px 35px #7654680d;border-radius:32px}
+.playCard span{width:100%;height:clamp(103px,19dvh,184px);display:block;position:relative;overflow:hidden}
+.sets .playCard span{height:clamp(100px,28dvh,264px)}
+.playCard svg.portrait{height:104%;width:83%;position:absolute;bottom:-6%;left:-2%;filter:drop-shadow(0 6px 6px #3925561a)}
+.playCard i{position:absolute;font:normal clamp(48px,min(7vw,10dvh),94px) system-ui;bottom:2%;right:5%;filter:drop-shadow(0 4px 1px #40325822)}
+.playCard b{padding:9px 5px 1px;font-size:clamp(16px,2vw,22px);font-weight:850}
+.dailyButtons{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+#frames:empty{display:none}
+#frames{display:flex;justify-content:center;gap:clamp(6px,1vw,14px);width:min(720px,100%);z-index:1;margin:7px 0}
+.frame9{flex:1;position:relative;height:clamp(96px,18dvh,178px);overflow:hidden;background:linear-gradient(#c6eaff 70%,#bee9bc 70%);border:4px solid white;box-shadow:0 4px 0 #42255119;border-radius:24px}
+.frame9:nth-child(2){background:linear-gradient(#deddf8 70%,#bfdeb6 70%)}
+.frame9:nth-child(3){background:linear-gradient(#fff0cc 70%,#c2e9be 70%)}
+.frame9 .portrait{position:absolute;width:74%;height:86%;bottom:4%;left:-6%}
+.frame9 i{font:normal clamp(36px,min(7vw,10dvh),94px) system-ui;position:absolute;top:1%;right:3%}
+.frame9 b{position:absolute;background:white;border-radius:18px 18px 0 0;padding:2px 12px;bottom:0;left:50%;transform:translateX(-50%);white-space:nowrap}
+.frame9.future{filter:saturate(.6);opacity:.78}
+.frame9.now{border-color:#ffbf47;box-shadow:0 0 0 3px #fff3ae}
+.sync.roundLip .say{transform:scale(.6,var(--jaw,.4));transform-origin:50% 50%}
+.sync.sealedLip .say{opacity:0}
+.sync.sealedLip .smile{opacity:1;transform:scaleY(.28)}
+.caller.sock9 .prop{bottom:73%;right:26%;transform:rotate(24deg)}
+.caller.fool9 .headArt{transform:rotate(10deg)}
+.sleep9 .lid,.sleepy .lid{animation:none;transform:scaleY(.08)}
+.caller.sleep9 .portrait,.caller.sleepy .portrait{transform:rotate(-14deg) translateY(8%)}
+.caller.higher .portrait{animation:hopHigh 1.05s both}
+.caller.jump .portrait{animation:jump .9s both}
+.caller.dash .portrait{animation:stride .65s ease-in-out infinite alternate}
+.caller.rise .portrait{animation:up9 .75s both}
+.caller.soar .portrait{animation:flying 1.15s ease-in-out}
+.caller.settle .portrait{animation:land9 .95s both}
+.caller.come .portrait{animation:grow9 1.1s both}
+.caller.seek .headArt{animation:shake 1.3s}
+.caller.sip .prop,.caller.bite .prop{animation:feed9 1.15s both}
+.prop.rollaway{animation:roll9 1.4s ease-out both}
+.wait .prop.rollaway,.listen .prop.rollaway{animation:none;transform:translateX(-230%) rotate(-200deg) scale(.74);bottom:1%}
+.caller.roll .prop{animation:roll9 .95s reverse both}
+@keyframes hopHigh{45%{transform:translateY(-22%) rotate(-6deg) scale(.78)}}
+@keyframes grow9{from{transform:scale(.55)}to{transform:scale(1.05)}}
+@keyframes up9{from{transform:translateY(60%) scale(.6)}}
+@keyframes land9{from{transform:translateY(-20%) scale(.6)}}
+@keyframes feed9{55%,75%{transform:translate(-107%,-50%) scale(.68) rotate(-21deg)}}
+@keyframes roll9{100%{transform:translateX(-230%) rotate(-200deg) scale(.74);bottom:1%}}
+@media(max-width:680px){
+ .playGrid,.playGrid.sets{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .playCard{border-radius:21px;border-width:3px;padding-bottom:7px}
+ .playCard span,.sets .playCard span{height:min(18dvh,35vw)}
+ .playCard i{font-size:12vw;right:3%}
+ .playCard b{font-size:15px}
+ .gameRow .choir{padding:5px 9px;font-size:14px;min-width:60px}
+ .gameRow .today{padding:4px 7px;gap:5px}
+ .gameRow .today .mini{width:44px}
+ .gameRow .today .todayText small{font-size:10px}
+ .playRoom nav h2{font-size:20px}
+ .playRoom nav button{padding:8px;font-size:13px}
+ .kid .choice .tile span{height:clamp(76px,24vw,118px)}
+ .kid .tile span em{font-size:.87em}
+ .kid .choice .tile{border-radius:18px}
+ .frame9{border-width:3px;border-radius:15px}
+ .frame9 b{font-size:13px}
+ .parent #daily select{max-width:68%}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .conversation:has(#frames:not(:empty)){grid-template-rows:auto auto 1fr auto auto}
+ .conversation:has(#frames:not(:empty)) .caller{grid-row:2/6}
+ .conversation:has(#frames:not(:empty)) .panel{grid-row:3}
+ .conversation:has(#frames:not(:empty)) .actions{grid-row:4}
+ #frames{grid-row:2;grid-column:2;margin:2px 0}
+ .frame9{height:62px;border-width:2px;border-radius:12px}
+ .frame9 b{font-size:11px}
+ .kid .choice .tile span{height:52px;font-size:43px}
+ .kid .actions .round{height:48px;width:48px}
+ .conversation.kid .actions{margin:0}
+ .conversation.kid .choice .tile strong{font-size:13px}
+ .conversation.kid .panel{padding:4px 6px}
+ .conversation.kid .pick:not(:empty){margin-top:3px}
+ .conversation.kid #guide{font-size:11px;min-height:12px}
+ .playGrid .playCard span{height:90px}
+}
