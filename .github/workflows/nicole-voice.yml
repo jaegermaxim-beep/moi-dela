@@ -46,6 +46,9 @@ jobs:
            try{
            await tap('dial8');await tap('start');await wait("!document.querySelector('#answerTools').hidden");
            await tap('show');await snap('dad');
+           await page.setViewportSize({width:820,height:1100});await snap('vertical');
+           await page.setViewportSize({width:1024,height:610});await snap('short');
+           await page.setViewportSize({width:1024,height:690});
            await tap('hear1');await page.waitForTimeout(1700);
            await tap('mic');await say('Hallo');
            await wait('!!window.mic');await snap('hello');await say('Nein');
@@ -56,6 +59,8 @@ jobs:
            await say('ой-ой');await wait('!!window.mic');await snap('worm');
            await say('вода');await page.waitForTimeout(3400);await snap('unknown');
            await tap('pick0');await wait("!document.querySelector('#answerTools').hidden");await tap('show');await snap('hide');
+           await tap('pick0');await say('я');await wait('!!window.mic');await tap('show');await snap('more');
+           await say('ещё');await wait('!!window.mic');await snap('repeat');
            await tap('demo');await page.waitForTimeout(1850);await snap('duo');
            await tap('end');await tap('parent');await snap('parents');
            let phone=await browser.newPage({viewport:{width:390,height:780}});await phone.goto(root);await tap('parent',phone);
