@@ -454,3 +454,24 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 @media(prefers-reduced-motion:reduce){
  .pondArt *{animation:none!important}
 }
+/* The listener stays on screen without giving away a choice. */
+.conversation .listen12{min-height:clamp(54px,11dvh,118px);display:flex;align-items:center;justify-content:center;gap:12px}
+.listen12 span{font-size:clamp(32px,6dvh,58px)}
+.listen12 i{background:#45a786;width:14px;height:14px;border-radius:50%;animation:pulse12 1.65s ease-in-out infinite}
+.listen12 i:nth-of-type(2){animation-delay:.2s}
+.listen12 i:nth-of-type(3){animation-delay:.4s}
+@keyframes pulse12{0%,55%,100%{opacity:.3;transform:scale(.75)}25%{opacity:1;transform:scale(1.05)}}
+.pondArt .spin12,.pondArt .stamp12,.pondArt .sound12,.pondArt .pass12,.pondArt .high12,.pondArt .low12{transform-box:fill-box;transform-origin:50% 90%}
+.pondArt .spin12{animation:spin12 .68s ease-in-out both}
+.pondArt .stamp12{animation:stamp12 .65s ease-out both}
+.pondArt .sound12{animation:sound12 .56s ease-out both}
+.pondArt .pass12{animation:pass12 .92s ease-in-out both}
+.pondArt .high12{animation:high12 .69s ease-in-out both}
+.pondArt .low12{animation:low12 .64s ease-in-out both}
+@keyframes spin12{0%{transform:none}22%{transform:translate(-12px,-12px) scaleX(.24) rotate(-12deg)}50%{transform:translateY(-21px) scaleX(-1) rotate(9deg)}77%{transform:translate(12px,-12px) scaleX(.24)}100%{transform:none}}
+@keyframes stamp12{0%,100%{transform:none}32%{transform:translateY(-11px) rotate(14deg)}55%{transform:scale(1.1,.78) rotate(-9deg)}79%{transform:rotate(6deg)}}
+@keyframes sound12{0%,100%{transform:none}26%{transform:rotate(-17deg) scale(1.1)}72%{transform:rotate(15deg)}}
+@keyframes pass12{0%{transform:translate(-140px,-60px)}50%{transform:translate(-74px,-117px)}}
+@keyframes high12{0%,100%{transform:none}12%,88%{transform:scale(1.07,.92)}46%{transform:translateY(-61px) rotate(9deg)}}
+@keyframes low12{0%,100%{transform:none}20%,80%{transform:scale(1.05,.94)}50%{transform:translateY(-21px)}}
+@media (prefers-reduced-motion:reduce){.listen12 i,.pondArt *{animation:none!important}}

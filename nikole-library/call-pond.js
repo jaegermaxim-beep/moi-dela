@@ -1,5 +1,6 @@
 // Fixed Russian dialogue. A named response always belongs to the current question.
 window.NicolePond=(()=>{
+ const party=window.NicoleParty;
  const rabbit={
   intro:'Николь, покатаем лягушек или споём?',boat:'Лодочка',song:'Песенка',
   board:'Сколько лягушек берём? Одну или двух?',one:'Одну',two:'Двух',
@@ -32,15 +33,16 @@ window.NicolePond=(()=>{
  const songOption=who=>option(who.song,'music',songWords);
  const amount=['один|одна|одно|одну|одного|одной|одна лягушка|одну лягушку|один прыжок|один пузырь|одну нотку|один раз|раз|ein|eine|einen|eins|айн|айне|айнс|one|1',
  'два|две|двух|двое|обе|обоих|обеих|пару|два раза|две лягушки|двух лягушек|два прыжка|два пузыря|две нотки|zwei|zwo|цвай|цваи|two|2'];
- const initial=()=>({step:'menu',aboard:0,port:-1,checking:false,last:'',total:0});
+ const initial=id=>({step:'menu',party:id===2,round:0,aboard:0,port:-1,checking:false,last:'',total:0});
  function prompt(id,d){
+  if(d.party)return party.prompt(id,d,amount);
   const step=d.step;
   const t=(line,a,b)=>({pond:true,step,line,options:[a,b],item:''});
   if(count.includes(step)){
    const unit={board:'frog',jump:'pad',bubble:'bubble',music:'note'}[step];
    const words=step==='board'?rabbit:step==='music'?frog:step==='bubble'?{one:frog.noCount,two:frog.yesCount}:{one:frog.once,two:frog.twice};
    const line=d.checking?(id===0?rabbit.check:frog.check):(step==='board'?rabbit.board:frog[step]);
-   return t(line,option(words.one,unit+1,amount[0]),option(words.two,unit+2,amount[1]));
+   return {...t(line,option(words.one,unit+1,amount[0]),option(words.two,unit+2,amount[1])),number:true};
   }
   switch(step){
    case 'menu':return id===0?t(rabbit.intro,option(rabbit.boat,'boat',animal+'|лодка|лодку|лодочка|лодочку|кататься|плыть|покатаем|плывем'),songOption(rabbit)):
@@ -63,7 +65,9 @@ window.NicolePond=(()=>{
   if(d.checking&&is(w,'да|ага|угу|ja|yes'))return 'pick1';
   if(d.checking&&is(w,no))return 'clearCount';
   if(is(w,no+'|не буду|хватит'))return 'no';
-  if(count.includes(t.step)){
+  const custom=party.match(w,t,d);
+  if(custom)return custom;
+  if(t.number){
    const n=w.replace(/^(дай|хочу|давай|возьми|берем|прыгай|еще|мне) /,'');
    const j=amount.findIndex(list=>is(n,list));
    if(j>=0)return 'pick'+j;
@@ -81,9 +85,10 @@ window.NicolePond=(()=>{
   if(a==='clarifyCount'){d.checking=true;return {d,cues}}
   if(a==='clearCount'||a==='repeatPond')return {d,cues};
   if(a==='greet'||a==='croak'){
-   cue(a==='greet'?frog.hi:d.step==='board'?rabbit.clarify:count.includes(d.step)?frog.count:frog.kw);
-   return {d,cues,quiet:a==='croak'&&count.includes(d.step)};
+   cue(a==='greet'?frog.hi:d.step==='board'?rabbit.clarify:party.isCount(d.step)?party.tell:count.includes(d.step)?frog.count:frog.kw);
+   return {d,cues,quiet:a==='croak'&&(count.includes(d.step)||party.isCount(d.step))};
   }
+  if(d.party||a.startsWith('lead12'))return party.move(id,d,a);
   if(!/^pick[01]$/.test(a))return null;
   switch(d.step){
    case 'menu':d.step=pick?'sing':id===0?'board':'jump';break;
@@ -98,13 +103,15 @@ window.NicolePond=(()=>{
     d.port=pick;cue(rabbit['arrived'+pick],'sail');d.step='finish';break;
    case 'finish':
     for(let i=1;i<=d.aboard;i++)cue(pick?(i===1?'Ля':'Ля!'):frog.kva,pick?'note':'croak',i);
-    cue(rabbit.bye);d.step='done';break;
+    d.party=true;d.players=d.aboard;d.step=d.port?'island':'garden';break;
    case 'jump':case 'bubble':case 'music':{
     const kind=d.step;
     d.total=0;d.last=kind;
     cue(kind==='jump'?(pick?worm.both:worm.first):worm[(kind==='bubble'?'bubble':'note')+n]);
     for(let i=1;i<=n;i++){d.total=i;cue(kind==='jump'?frog.kva:kind==='music'?(i===1?'Ля':'Ля!'):frog.pop,kind,i)}
-    d.step=kind==='jump'?'plan':'end';break;
+    if(kind==='jump')d.step='plan';
+    else{d.party=true;d.players=1;d.step=kind==='bubble'?'foam':'sound'}
+    break;
    }
    case 'plan':d.step=pick?'music':'bubble';d.total=0;break;
    case 'end':
@@ -114,7 +121,7 @@ window.NicolePond=(()=>{
   }
   return {d,cues};
  }
- const speaker=(id,line)=>bank[id].includes(line)?70+id:73;
+ const speaker=(id,line)=>bank[id].includes(line)?70+id:party.speaker(id,line)||73;
  // All illustrations are inline and use the same characters in the scene and choices.
  const svg=(view,body)=>'<svg aria-hidden="true" class="pondArt" viewBox="'+view+'" xmlns="http://www.w3.org/2000/svg">'+body+'</svg>';
  const group=(x,y,k,body,cls='')=>'<g transform="translate('+x+' '+y+') scale('+k+')"><g class="'+cls+'">'+body+'</g></g>';
@@ -138,13 +145,15 @@ window.NicolePond=(()=>{
   if(key==='guest')return svg('0 0 106 103',friend());
   if(key==='boat')return svg('-4 0 230 160',group(60,4,1,friend())+group(0,87,1,hull));
   if(key==='music')return svg('0 0 150 100',group(1,21,.75,note)+group(55,0,.9,note));
-  const parts=/^(frog|pad|note|bubble)([12])$/.exec(key);
+  if(party.extras(key))return party.extras(key);
+  const parts=/^(frog|pad|note|bubble|star|banana|melon|drum|bell)([12])$/.exec(key);
   if(!parts)return key;
   const n=+parts[2];
-  return svg('0 0 214 110',Array.from({length:n},(_,i)=>group(n===1?57:4+i*106,5,1,({frog:friend(i===1),pad,note,bubble})[parts[1]])).join(''));
+  return svg('0 0 214 110',Array.from({length:n},(_,i)=>group(n===1?57:4+i*106,5,1,({frog:friend(i===1),pad,note,bubble})[parts[1]]||'<text x="50" y="79" text-anchor="middle" font-size="75">'+party.extras(parts[1])+'</text>')).join(''));
  }
  function scene(id,d,fx='',beat=0){
   if(d.step==='menu')return '';
+  if(d.party)return svg('0 0 490 286',party.scene(id,d,fx,beat,{friend,group,pad,note,bubble}));
   const sea='<ellipse cx="243" cy="223" rx="236" ry="52" fill="#70d7d9"/><path d="M38 228q24 7 47 0m52 20q46 9 84 1m192-23q22 6 36 0" stroke="#dcfffc" fill="none" stroke-width="6" stroke-linecap="round"/>';
   let b=sea;
   if(id===0){
