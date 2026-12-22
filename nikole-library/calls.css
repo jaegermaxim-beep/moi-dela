@@ -75,6 +75,11 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 .parent video{display:block;width:100%;max-height:235px;border-radius:20px;margin-top:10px}
 .parent select{max-width:100%}.input{position:relative;overflow:hidden}.input input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;font-size:16px}
 #status{position:fixed;z-index:5;top:max(78px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#423355f5;color:white;border-radius:18px;width:max-content;max-width:90vw;padding:13px 17px;pointer-events:none;text-align:center}#status:empty{display:none}
+.voiceButtons{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px}
+.testVoice{background:#f1e6f8;color:#63488a;border-radius:40px;padding:14px 19px;min-height:54px}
+.tool.silenced{width:auto;min-width:48px;padding:6px 13px;color:#a32444;font-size:15px}
+@media(max-width:910px){.lead{flex-wrap:wrap;gap:18px}.voiceButtons{justify-content:flex-start}.testVoice{min-height:46px;padding:10px 14px}}
+@media(max-width:550px){.voiceButtons{display:grid;width:100%;grid-template-columns:1fr 1fr;gap:8px}.voiceButtons button{font-size:14px;min-height:54px;line-height:1.18;padding:7px 9px;gap:4px}.voiceButtons svg{width:20px}.tool.silenced{font-size:12px;max-width:104px}.top .row{gap:5px}}
 @media(max-width:880px) and (orientation:portrait){.friends{grid-template-columns:repeat(3,1fr)}.frame{height:min(26vw,22vh)}}
 @media(max-width:620px){
  .directory,.parent{padding-left:13px;padding-right:13px}.lead{align-items:start;flex-direction:column;gap:14px}.lead p{margin-top:4px}.primary{padding:12px 18px;font-size:16px}.friends{grid-template-columns:repeat(2,1fr)}.frame{height:43vw}.friend b{font-size:17px;padding:11px 1px}.dial{width:32px;height:32px;right:5px;bottom:5px}

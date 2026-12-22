@@ -32,6 +32,20 @@ let voiceStream,cam,analyser,processor,input,frame,micSeq=0,camSeq=0;
 let currentUrl,previewUrl,voice,playing,cacheDB,noise=0,calibrated=false;
 let prev=-1,lastItem=null;
 const synth=window.speechSynthesis;
+const recorded=window.NicoleVoice;
+let reading=false;
+function checkSound(){
+ hush();
+ settings.volume=true;save();
+ const ac=context(),el=$('[data-do="check"]');
+ function label(t){if(el)el.innerHTML=icon('sound')+t}
+ label('Загружаю голос…');
+ if(!recorded){label('Обновите страницу');return}
+ recorded.play(ac,0,'Николь, привет!',settings.pace,
+  ()=>label('Николь, привет!'),
+  ()=>label('Проверить голос'),
+  ()=>{label('Повторить проверку');notify('Не удалось включить запись. Проверьте интернет и нажмите ещё раз.')});
+}
 function context(){
  try{if(!ctx||ctx.state==='closed')ctx=new(window.AudioContext||window.webkitAudioContext)();
  if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{});return ctx}catch{return null}
@@ -51,10 +65,10 @@ function after(ms,fn){
  const s=seq;const timer=setTimeout(()=>{if(seq===s)fn()},ms);timers.push(timer);return timer;
 }
 function hush(){
+ recorded?.stop();reading=false;
  seq++;timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(frame);choiceReady=false;
  activeTone.forEach(o=>{try{o.stop()}catch{}});activeTone=[];
- if(voice){voice.onend=voice.onerror=null;voice=null}
- if(synth)try{synth.cancel()}catch{}
+ if(voice){voice.onend=voice.onerror=null;voice=null;try{synth.cancel()}catch{}}
  if(playing){playing.onended=playing.onerror=null;playing.pause();playing.removeAttribute('src');playing.hidden=true;playing=null}
  if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl=null}
  if($('.caller .portrait'))$('.caller .portrait').style.visibility='';
@@ -74,11 +88,11 @@ function leave(){
 }
 function show(html){app.innerHTML=html;window.scrollTo(0,0)}
 function home(){
- leave();phase='home';who=null;
+ leave();phase='home';who=null;recorded?.warm(0);
  show('<div class="directory"><nav><a href="./">'+icon('back')+'Сказки</a><div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
- '<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div>'+btn('incoming','Кто мне звонит?','phone','primary',true)+'</header>'+
+ '<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div><div class="voiceButtons">'+btn('check','Проверить голос','sound','testVoice',true)+btn('incoming','Кто мне звонит?','phone','primary',true)+'</div></header>'+
  '<div class="friends">'+all.map(a=>'<button class="friend" style="--hue:'+a.color+';--delay:-'+a.id*.45+'s" data-do="dial'+a.id+'" aria-label="Позвонить · '+a.name+'"><div class="frame">'+art.portrait(a.id)+'<span class="dial">'+icon('video')+'</span></div><b>'+a.name+'</b></button>').join('')+'</div>'+
- '<div class="smallNote">'+icon('safe')+'Игра в звонки · Микрофон и камера включаются только по вашему выбору</div></div>');
+ '<div class="smallNote">'+icon('safe')+'Версия 7.0.1 · Микрофон и камера включаются только по вашему выбору</div></div>');
 }
 function caller(){
  return '<div class="caller">'+art.portrait(who.id)+'<video class="actorVideo" playsinline hidden></video><div class="prop"></div></div>';
@@ -94,13 +108,13 @@ function prop(v,cls=''){
  actor.classList.toggle('flying',who.id===7&&phase==='joy'&&idx!==5);
 }
 function ring(i,incoming){
- leave();who=all[i];prev=i;phase='ring';context();
+ leave();who=all[i];prev=i;phase='ring';context();recorded?.warm(i);
  shell('ring','<div class="ringlabel"><p>'+(incoming?'Тебе звонит':'Звоним…')+'</p><h2>'+who.name+'</h2><p>'+who.title+'</p></div>'+caller()+
  '<div class="actions"><div>'+btn('home','Отмена','phone','round reject')+'<b>Отмена</b></div><div>'+btn('start','Начать разговор','phone','round accept')+'<b>'+(incoming?'Ответить':'Начать')+'</b></div></div>');
  function chime(){tone(incoming?'ring':'dial')}
  chime();
  if(incoming){after(2150,chime);after(4300,chime);after(29000,home)}
- else after(1480,start);
+
 }
 function start(){
  if(phase!=='ring'&&phase!=='end')return;
@@ -115,7 +129,12 @@ function updateTools(){
  const b=$('#mic');b.innerHTML=icon(voiceStream?'mic':'mute');b.className='round '+(voiceStream?'on':'off');
  b.title=voiceStream?'Выключить микрофон':'Включить микрофон';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',!!voiceStream);
  for(let [k,val] of [['cam',!!cam],['audio',settings.volume]]){
- const b=$('[data-do="'+k+'"]');b.classList.toggle('active',val);b.setAttribute('aria-pressed',val)}
+ const b=$('[data-do="'+k+'"]');b.classList.toggle('active',val);b.setAttribute('aria-pressed',val);
+ if(k==='audio'){
+  const label=val?'Выключить звук':'Включить звук';
+  b.innerHTML=icon('sound')+(val?'':'Включить звук');b.title=label;b.setAttribute('aria-label',label);
+  b.classList.toggle('silenced',!val);
+ }}
 }
 async function openCamera(){
  if(cam){closeCamera();updateTools();return}
@@ -144,7 +163,7 @@ async function openMic(){
 }
 // Short, locally measured energy bursts. Never transcribe, upload or classify words.
 function listen(){
- cancelAnimationFrame(frame);if(!analyser||phase!=='wait'||choiceReady||voice)return;
+ cancelAnimationFrame(frame);if(!analyser||phase!=='wait'||choiceReady||voice||reading)return;
  const sample=new Float32Array(analyser.fftSize),begin=performance.now(),token=seq;
  let loud=0,quiet=0,last=begin;
  if(!calibrated)noise=.003;
@@ -186,28 +205,44 @@ async function media(key,value){
  });
 }
 function speak(line,done,key){
+ reading=true;
  const token=seq;
  $('#phrase').textContent=line;
  const duration=Math.max(1450,line.length*94);
  let settled=false;
  function finish(){
-  if(settled||seq!==token)return;settled=true;
+  if(settled||seq!==token)return;settled=true;reading=false;
   if(voice){voice.onend=voice.onerror=null;voice=null}
   if(playing){playing.onended=playing.onerror=null;playing.pause();playing.hidden=true;playing=null;$('.portrait').style.visibility=''}
   done();
  }
  function builtIn(){
   if(token!==seq||settled)return;
-  if(!synth||!settings.volume){$('#guide').textContent='Прочитайте реплику вместе';after(duration,finish);return}
+  if(!settings.volume){$('#guide').textContent='Звук выключен';after(duration,finish);return}
+  if(!recorded)return systemVoice();
+  const guide=$('#guide'),previous=guide.textContent;
+  guide.textContent='Загружаю голос…';
+  recorded.play(context(),who.id,line,settings.pace,()=>{guide.textContent=previous},finish,systemVoice);
+ }
+ function systemVoice(){
+  if(token!==seq||settled)return;
+  $('#guide').textContent='Системный голос';
+  function noSound(){
+   if(token!==seq||settled)return;
+   $('#guide').textContent='Нет звука. Нажмите «Повторить»';
+   notify('Запись недоступна. Проверьте интернет и нажмите круглую стрелку.');
+   after(duration,finish);
+  }
+  if(!synth){noSound();return}
   try{
    const u=new SpeechSynthesisUtterance(line);voice=u;u.lang='ru-RU';u.pitch=who.pitch;u.rate=.86*settings.pace;
    const choices=synth.getVoices().filter(x=>/^ru(-|_|$)/i.test(x.lang)&&x.localService!==false);
    if(choices.length)u.voice=choices[who.id%choices.length];
    u.onend=finish;
-   u.onerror=()=>{if(seq===token){$('#guide').textContent='Прочитайте реплику вместе';after(duration,finish)}};
+   u.onerror=noSound;
    synth.speak(u);
-   after(duration+4400,()=>{if(!settled){u.onend=u.onerror=null;synth.cancel();finish()}});
-  }catch{after(duration,finish)}
+   after(duration+4400,()=>{if(!settled){u.onend=u.onerror=null;synth.cancel();noSound()}});
+  }catch{noSound()}
  }
  if(who.id<8||!key||!settings.volume){builtIn();return}
  media(key).then(blob=>{
@@ -290,7 +325,7 @@ function parents(){
  show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям</b></nav>'+
  '<h2>Разговор по очереди</h2><section><p>Сядьте так, чтобы Николь видела ваше лицо. После реплики дайте ей время. Подойдёт и взгляд, и жест, и слог. Подхватите её ответ и добавьте одно слово.</p>'+
  '<p>Включите микрофон на экране звонка, если хотите продолжать голосом. Игра замечает звук, включая чужие голоса и шум. Она не оценивает произношение. На развилке выберите картинку. В остальных паузах можно нажать на слово.</p>'+
- '<p>Звонки игровые. Камера показывает только своё отражение. Игра не записывает поток камеры и микрофона. Для озвучки используется русский голос устройства, если он доступен.</p>'+
+ '<p>Звонки игровые. Камера показывает только своё отражение. Игра не записывает поток камеры и микрофона. Реплики воспроизводятся из готовых русских аудиозаписей. Если запись недоступна, игра попробует системный голос.</p>'+
  '<label class="split">Микрофон в начале звонка<select id="auto">'+options([[0,'Выключен'],[1,'Включать с разрешения']],+settings.auto)+'</select></label>'+
  '<label class="split">Темп голоса<select id="pace">'+options([[.83,'Медленнее'],[1,'Обычный'],[1.12,'Быстрее']],settings.pace)+'</select></label>'+
  '<label class="split">Подсказки<select id="level">'+options([[0,'Слова'],[1,'Короткие фразы']],settings.level)+'</select></label></section>'+
@@ -343,6 +378,7 @@ app.addEventListener('change',ev=>{
 app.addEventListener('click',async ev=>{
  const a=ev.target.closest('[data-do]')?.dataset.do;if(!a)return;
  if(a==='home'||a==='end'){home();if(a==='end')tone('bye')}
+ else if(a==='check')checkSound();
  else if(a==='parent')parents();
  else if(a==='incoming'){
   let next=all.filter(x=>x.id!==prev);
@@ -352,10 +388,10 @@ app.addEventListener('click',async ev=>{
  }
  else if(a.startsWith('dial'))ring(+a.slice(4),false);
  else if(a==='start')start();
- else if(a==='audio'){settings.volume=!settings.volume;save();updateTools();ask()}
+ else if(a==='audio'){context();settings.volume=!settings.volume;save();updateTools();ask()}
  else if(a==='mic')openMic();
  else if(a==='cam')openCamera();
- else if(a==='replay'){context();ask()}
+ else if(a==='replay'){context();settings.volume=true;save();updateTools();ask()}
  else if(a==='respond')respond();
  else if(a.startsWith('pick'))respond(+a.slice(4));
  else if(a==='deleteClip'&&confirm('Удалить видео выбранной реплики с этого устройства?')){
