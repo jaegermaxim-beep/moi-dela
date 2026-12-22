@@ -92,7 +92,7 @@ function home(){
  show('<div class="directory"><nav><a href="./">'+icon('back')+'Сказки</a><div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
  '<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div><div class="voiceButtons">'+btn('check','Проверить голос','sound','testVoice',true)+btn('incoming','Кто мне звонит?','phone','primary',true)+'</div></header>'+
  '<div class="friends">'+all.map(a=>'<button class="friend" style="--hue:'+a.color+';--delay:-'+a.id*.45+'s" data-do="dial'+a.id+'" aria-label="Позвонить · '+a.name+'"><div class="frame">'+art.portrait(a.id)+'<span class="dial">'+icon('video')+'</span></div><b>'+a.name+'</b></button>').join('')+'</div>'+
- '<div class="smallNote">'+icon('safe')+'Версия 7.0.1 · Микрофон и камера включаются только по вашему выбору</div></div>');
+ '<div class="smallNote">'+icon('safe')+'Версия 7.0.2 · Микрофон и камера включаются только по вашему выбору</div></div>');
 }
 function caller(){
  return '<div class="caller">'+art.portrait(who.id)+'<video class="actorVideo" playsinline hidden></video><div class="prop"></div></div>';
