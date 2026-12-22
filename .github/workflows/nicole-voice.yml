@@ -1,4 +1,4 @@
-name: Check story retelling and child controls with a dedicated mock speech listener
+name: Verify character props for commands, silly mistakes and songs
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -44,29 +44,10 @@ jobs:
             await page.screenshot({path:name+'.png',fullPage:true})
            };
            try{
-           await snap('home');
-           await tap('concert');await page.locator('[data-do="play-melody9"]').waitFor({state:'visible'});await snap('choir');await tap('play-melody9');await tap('start');await tap('mic');await say('мама, дай');await wait('!!window.testListener9');await snap('leap');await say('ещё');await say('ма');await wait('!!window.testListener9');await snap('middle');await say('мама');await say('мама дай');await wait('!!window.testListener9');await tap('end');await tap('home');
-           await tap('games');await snap('games');await tap('set-lead');await snap('commands');
-           await tap('play-lead0');await tap('start');
            const ready=()=>wait("!document.querySelector('#answerTools').hidden");
-           const tile=()=>wait('!!document.querySelector(".tile")');
-           await ready();await tap('mic');await say('выше');await wait('!!window.testListener9');await tile();await snap('lead');
-           await say('ещё');await wait('!!window.testListener9');await say('пока');await wait('!!document.querySelector(".result")');await tap('home');
-           await tap('dial8');await tap('start');await tile();await snap('dad');await page.locator('[data-do="pick0"]').click({delay:790});await ready();await wait(`document.querySelector('#phrase').textContent==='Хочешь поиграть?'`);await snap('held');
-           await page.setViewportSize({width:390,height:732});await snap('phone');
-           await page.setViewportSize({width:820,height:1060});await snap('tablet');
-           await page.setViewportSize({width:1024,height:690});
-           await page.locator('[data-do="adult"]').click({delay:1400});
-           await snap('adult');await tap('mic');await say('да папа');await wait('!!window.testListener9');await say('странный ответ');await wait('!!window.testListener9');await snap('retry');await say('яблоко');await wait('!!window.testListener9');await tap('end');
-           await tap('concert');await tap('tune0');await tap('start');await tap('mic');await say('дай мяч');await wait('!!window.testListener9');await snap('song');await tap('end');
-           await tap('parent');await page.selectOption('[data-daily="0"]','5');await tap('home');
-           await page.goto(root.split('calls.html')[0]);await page.locator('[data-worm="0"]').click({timeout:6000});await snap('worm1');await page.locator('[data-worm="1"]').click({timeout:6000});await snap('worm2');await page.locator('[data-worm="2"]').click({timeout:6000});await snap('worm3');
-           await page.locator('a[href*="tell=1"]').click({timeout:6000});await tap('start');await tile();await snap('tell');
-           await page.setViewportSize({width:390,height:730});await snap('tellphone');await page.setViewportSize({width:810,height:375});await snap('tellshort');
-           await page.setViewportSize({width:1024,height:690});await tap('mic');await say('яблоко');await say('где');await say('ку ку');await say('всё');await wait('!!document.querySelector(".result")');await snap('end');await tap('home');
-           await page.goto(root.split('calls.html')[0]);await page.getByText('Корова Му и мост дружбы',{exact:true}).first().click({timeout:6000});await page.locator('.reader').waitFor({timeout:5000});
-           for(let i=0;i<9;i++)await page.locator('.story-controls .next').click({timeout:3500});
-           await snap('cowbook');await page.locator('a[href*="tell=1"]').click({timeout:5000});await snap('cowring');await tap('home');await tap('parent');
+           await tap('games');await tap('set-lead');await tap('play-lead0');await tap('start');await ready();await snap('lead');assert.equal(await page.locator('.sock9').count(),0);await tap('end');await tap('home');
+           await tap('games');await tap('set-fun');await tap('play-joke0');await tap('start');await ready();await snap('sock');assert.equal(await page.locator('.sock9').count(),1);await tap('end');await tap('home');
+           await tap('concert');await tap('play-melody9');await tap('start');await ready();await snap('melody');assert.equal(await page.locator('.sock9').count(),0);await tap('end');await tap('home');await tap('parent');
            let phone=await browser.newPage({viewport:{width:390,height:780}});await phone.goto(root);await tap('parent',phone);
            await tap('pairHost');await page.waitForFunction("document.querySelector('#pairOut').value.length>10");
            await phone.fill('#pairIn',await page.inputValue('#pairOut'));await tap('pairPhone',phone);

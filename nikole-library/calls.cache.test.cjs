@@ -1,0 +1,22 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+let scope='https://jaegermaxim-beep.github.io/moi-dela/nikole-library/',hooks={},map=new Map(),online=true;
+class Req{constructor(url){this.method='GET';this.url=new URL(url,scope).href}}
+const fetch=async req=>{
+ if(!online)throw Error();
+ const file=new URL(req.url).pathname.slice('/moi-dela/nikole-library/'.length)||'index.html';
+ return new Response(fs.readFileSync(file))
+}
+const cache={
+ add:async f=>{const req=typeof f==='string'?new Req(f):f;map.set(req.url,await fetch(req))},
+ addAll:async a=>Promise.all(a.map(cache.add)),
+ match:async r=>map.get(r.url?.split('?')[0]||r)||map.get(r.url)||[...map].find(([k])=>k.split('?')[0]===r.url?.split('?')[0])?.[1]
+};
+vm.runInNewContext(fs.readFileSync('sw.js','utf8'),{self:{location:new URL(scope),registration:{scope},skipWaiting(){},addEventListener:(k,f)=>hooks[k]=f},caches:{open:async()=>cache},Request:Req,URL,fetch});
+(async()=>{
+ let job;hooks.install({waitUntil:p=>job=p});await job;online=false;
+ for(let path of ['calls.html?v=900','call-voice.js?v=900','calls.js?v=900','call-plan.js?v=900','call-music.js?v=900','music80.json','music90.json','call-play.js?v=900',...['71','80','90'].flatMap(v=>Array.from({length:11},(_,i)=>'speech'+v+'/'+i+'.json'))]){
+   const req=new Req(path);hooks.fetch({request:req,respondWith:p=>job=p});const r=await job;
+   assert(r.ok,path);const b=await r.text();assert(b===fs.readFileSync(path.split('?')[0],'utf8'),path)
+ }
+ console.log('Offline simulated: '+map.size+' entries, call page, voice engine, script and 35 packs match originals')
+})();

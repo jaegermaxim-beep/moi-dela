@@ -589,7 +589,7 @@ function sceneProp(){
   hero.classList.toggle('lost9',!!turn.lost);
   hero.classList.toggle('hiddenFriend',lastCmd==='Спрячься');
   hero.classList.toggle('sleep9',lastCmd==='Спи');
-  hero.classList.toggle('sock9',turn.joke&&who.id===0);
+  hero.classList.toggle('sock9',!!turn.joke&&who.id===0);
   hero.classList.toggle('fool9',!!turn.joke);
   if(turn.frames){if(game==='tell1'&&idx===1)hero.classList.add('hiddenFriend');prop('');return}
   if(game==='join'&&idx===0){
