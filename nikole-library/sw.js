@@ -1,7 +1,7 @@
-/* Nicole stories offline shell v7.1 — stories and interactive calls */
-const CACHE="nikole-books-v34";
-const ASSETS=["./","./calls.html","./calls.css?v=710","./call-voice.js?v=710","./call-words.js?v=710","./call-remote.js?v=710","./calls.js?v=710","./call-art.js","./call-stories.js?v=710","./index.html","./scene-art.js","./animal-games.js","./calm-scenes.js","./dress-scenes.js","./story-upgrade.js","./tablet.css","./manifest.webmanifest","./icon.svg"];
-const speech=Array.from({length:11},(_,i)=>'./speech71/'+i+'.json');
+/* Nicole stories offline shell v8.0 — stories and interactive calls */
+const CACHE="nikole-books-v35";
+const ASSETS=["./","./calls.html","./calls.css?v=800","./call-voice.js?v=800","./call-words.js?v=800","./call-plan.js?v=800","./call-remote.js?v=800","./calls.js?v=800","./call-art.js","./call-stories.js?v=800","./index.html","./scene-art.js","./animal-games.js","./calm-scenes.js","./dress-scenes.js","./story-upgrade.js","./tablet.css","./manifest.webmanifest","./icon.svg"];
+const speech=['71','80'].flatMap(v=>Array.from({length:11},(_,i)=>'./speech'+v+'/'+i+'.json'));
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(asset=>new Request(asset,{cache:"reload"})))).then(async()=>{
     const cache=await caches.open(CACHE);

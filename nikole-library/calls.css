@@ -175,3 +175,69 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 #answerTools{min-height:40px}
 #answerTools[hidden]{display:flex!important;visibility:hidden;pointer-events:none}
 @media(max-width:625px){.choice .tile em{font-size:.7em;bottom:1%}.choice .tile .portrait{width:50%;left:1%;top:-6%}.choice .hear{height:40px;width:40px;right:2px;top:2px}.choice .tile span{height:90px}}
+
+/* A parent-selected practice call and an illustrated, text-optional topic picker. */
+.today{display:flex;width:100%;margin:0 0 18px;justify-content:flex-start;gap:16px;overflow:hidden;border:1px solid #cfebdc;border-radius:26px;background:linear-gradient(110deg,#e2f7ee,#ecf9e4);color:#1d5949;padding:0 22px 0 8px;text-align:left}
+.today .mini{width:84px;height:76px;position:relative;flex:none}
+.today .mini svg{width:100%;height:106%;position:absolute;bottom:-5%}
+.todayText{display:grid;gap:2px;flex:1}
+.todayText small{font-weight:700;font-size:14px;color:#427564}
+.todayText strong{font-size:clamp(20px,2.4vw,28px);line-height:1.12;letter-spacing:-.025em}
+.todayIcon{font-size:42px;line-height:1}
+.today>svg{width:30px;height:30px}
+.tool.lang{font-size:16px;color:#65438f;letter-spacing:.02em}
+#answerTools button[data-do=topics]{background:#fff5cd;color:#614812}
+#answerTools button[data-do=return]{background:#def8ec;color:#125347}
+#tray.topicTray{top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(750px,96%);max-height:90dvh;background:#fffaf3;padding:16px;border-radius:32px;box-shadow:0 0 0 100vmax #25193e55,0 12px 50px #24173744}
+.topicGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:9px}
+#tray .topicGrid button{min-width:0;display:flex;gap:4px;flex-direction:column;background:#daeefa;margin:0;padding:4px 0 8px;border-radius:19px;overflow:hidden}
+#tray .topicGrid button:nth-child(3n+2){background:#f9e5cb}
+#tray .topicGrid button:nth-child(3n+3){background:#d6f3df}
+.topicGrid .portrait,.topicGrid span{height:min(11.9dvh,98px);width:100%}
+.topicGrid span{display:grid;place-items:center;font-size:clamp(38px,min(7.6vw,10dvh),75px)}
+.topicGrid b{font-size:clamp(12px,1.6vw,16px)}
+.visit .caller{transform:translateX(-12vw);max-width:56vw}
+.visit .partner{position:absolute;display:block;top:14%;right:10%;width:min(24vw,220px);aspect-ratio:1;border-radius:50%;background:#fffaf0;border:6px solid #fffc;overflow:hidden;filter:drop-shadow(0 6px 12px #52385622);animation:in .6s both;pointer-events:none}
+.visit .partner svg{margin-top:2%;height:100%;width:100%}
+.visit .prop{display:none}
+.weather{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.weather i{position:absolute;top:-8%;height:26px;width:6px;background:linear-gradient(transparent,#f6feff);border-radius:6px;animation:rainfall 1.6s linear infinite}
+@keyframes rainfall{to{transform:translate(-60px,88dvh)}}
+.prop.music,.prop.drops{animation:melody 1.2s infinite}
+@keyframes melody{50%{transform:translate(-42%,-70%) rotate(18deg)}}
+.prop.umbrella,.prop.house{animation:gather .75s ease-out both}
+@keyframes gather{to{transform:translate(-30%,-56%) scale(1.4)}}
+.goals{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.parent .goals button{border-radius:16px;font-size:18px;flex:1;min-width:62px}
+.parent .goals .selected{background:#12785e;color:white}
+.parent .step{display:flex;gap:12px;align-items:center;border-bottom:1px solid #f4eaf3;padding:8px;border-radius:16px}
+.step.current{background:#e3f8ef}
+.step i{border-radius:50%;min-width:32px;text-align:center;background:#f0ebf8;line-height:32px;font-style:normal}
+.step.current i{color:white;background:#13755f}
+.step span{flex:1}.step small{display:block;font-weight:500}
+.step select{max-width:47%}
+#program .row button:first-child{background:#13755f;color:white}
+#program .row{margin-top:12px}
+.conversation .choice .tile strong{font-size:clamp(16px,2.2vw,22px);padding:0 6px;max-width:100%}
+@media(min-width:900px) and (max-height:830px){
+ .directory{padding-top:13px}.directory .lead{margin:12px 0}.directory .lead h1{font-size:38px}
+ .directory .lead p{margin-top:3px}.today{margin-bottom:12px}.today .mini{height:62px;width:72px}
+ .friends{gap:14px}.friend .frame{height:clamp(115px,21dvh,171px)}.friend b{padding:11px 3px}
+}
+@media(max-width:730px){
+ .today{padding:5px 10px 5px 4px;gap:7px;border-radius:20px}
+ .today .mini{width:55px;height:55px}.todayText small{font-size:12px}.todayText strong{font-size:18px}.todayIcon{font-size:27px}
+ .today>svg{width:19px;height:19px}.topicGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .topicGrid .portrait,.topicGrid span{height:min(10dvh,70px)}
+ .visit .partner{width:29vw;right:4%;top:15%}
+ .conversation .tag{font-size:13px;gap:5px;padding:6px 10px}
+ .parent .step{gap:6px;font-size:14px;flex-wrap:wrap}.step select{width:100%;max-width:100%}
+ .parent .goals button{min-width:42px;padding:5px 6px;font-size:15px}
+ #tray.topicTray{padding:10px}.conversation .choice .tile strong{font-size:15px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .topicGrid{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .visit .caller{transform:none}.visit .partner{right:53%;width:17vw}
+ #answerTools{gap:3px}.topicGrid b{font-size:11px}
+}
+

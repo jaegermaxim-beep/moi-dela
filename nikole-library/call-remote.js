@@ -35,7 +35,7 @@ window.NicoleRemote=(()=>{
    const pad=$('#remotePad');if(!pad||!Array.isArray(msg.items))return;
    pad.replaceChildren();
    const heading=document.createElement('h2');heading.textContent=String(msg.title);pad.append(heading);
-   for(const row of msg.items.slice(0,22)){
+   for(const row of msg.items.slice(0,36)){
     if(!Array.isArray(row))continue;
     const b=document.createElement('button');b.textContent=String(row[1]);
     b.onclick=()=>{if(ready())ch.send(JSON.stringify({action:row[0],n:msg.n}))};
