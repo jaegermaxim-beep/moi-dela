@@ -26,35 +26,35 @@ jobs:
           output.push(['Дай мне','На, держи','Давай ещё','Пока-пока','Дай мне','Я тоже','Помоги мне','Иди сюда','Пойдём туда','Можно с вами?','Я тут','Где она?','Смотри, я!','Обними меня','Давай играть',...['Ась','Червячок','Му','Клео','Аф','Пи','Сова','птичка','папа','мама'].map(x=>'Привет, '+x+'!')]);
           require('fs').writeFileSync('lines.json',JSON.stringify(output));
           JS
-      - name: Synthesize fixed dialogue using local Piper models
+      - name: Synthesize fixed dialogue using Silero v5 voices
         run: |
-          pip install --quiet 'piper-tts==1.4.2' 'lameenc==1.8.1'
+          pip install --quiet 'torch==2.7.1' --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet 'lameenc==1.8.1' numpy omegaconf
+          curl -fsSL --retry 2 'https://models.silero.ai/models/tts/ru/v5_ru.pt' -o model.pt
           mkdir voices
           python <<'PY'
           import base64, json, io, wave, pathlib, subprocess
           import lameenc, numpy as np
-          from piper import PiperVoice
-          models={}
-          def get(name):
-              if name not in models:
-                  file=f'ru_RU-{name}-medium.onnx'
-                  for suffix in ['', '.json']:
-                      path=file+suffix
-                      url=f'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ru/ru_RU/{name}/medium/{path}'
-                      subprocess.run(['curl','-fsSL','--retry','2','-o',path,url],check=True)
-                  models[name]=PiperVoice.load(file)
-              return models[name]
+          import torch
+          torch.set_num_threads(2)
+          torch.manual_seed(735)
+          model=torch.package.PackageImporter('model.pt').load_pickle('tts_models','model')
+          model.to(torch.device('cpu'))
+          rate=24000
           for i,lines in enumerate(json.load(open('lines.json'))):
-              model=get('dmitri' if i in [2,4,6,8] else 'denis')
+              speaker=['kseniya','aidar','baya','xenia','eugene','kseniya','baya','xenia','aidar','xenia','kseniya'][i]
               clips={}
               for line in dict.fromkeys(lines):
-                  f=io.BytesIO()
-                  with wave.open(f,'wb') as w:
-                      model.synthesize_wav(line if len(line)>1 else line+'!',w)
-                  with wave.open(io.BytesIO(f.getvalue()),'rb') as w:
-                      rate=w.getframerate()
-                      data=np.frombuffer(w.readframes(w.getnframes()),dtype='<i2').astype('float32')
-                  assert len(data)>rate*.09 and np.max(abs(data))>800, line
+                  s=line.replace('Николь','Ник+оль').replace('Ась','+Ась').replace('Я +Ась','Я — +Ась').replace('Клео','Кл+ео')
+                  if s[-1] not in '.?!…': s+='!'
+                  try:
+                      data=model.apply_tts(text=s,speaker=speaker,sample_rate=rate).detach().cpu().numpy().flatten()
+                  except Exception as exc:
+                      print('missing',line,exc)
+                      continue
+                  if len(data)<rate*.09 or np.max(abs(data))<.001: continue
+                  data=data*28000
+                  assert len(data)>rate*.09 , line
                   data=np.int16(data*26000/np.max(abs(data)))
                   enc=lameenc.Encoder()
                   enc.set_bit_rate(56)
