@@ -1,6 +1,6 @@
-/* Nicole stories offline shell v6.2 — complete animal-story editorial revision and matched offline fallback scenes */
-const CACHE="nikole-books-v30";
-const ASSETS=["./index.html","./scene-art.js","./animal-games.js","./calm-scenes.js","./dress-scenes.js","./story-upgrade.js","./tablet.css","./manifest.webmanifest","./icon.svg"];
+/* Nicole stories offline shell v7.0 — stories and interactive calls */
+const CACHE="nikole-books-v31";
+const ASSETS=["./","./calls.html","./calls.css","./calls.js","./call-art.js","./call-stories.js","./index.html","./scene-art.js","./animal-games.js","./calm-scenes.js","./dress-scenes.js","./story-upgrade.js","./tablet.css","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(asset=>new Request(asset,{cache:"reload"})))).then(()=>self.skipWaiting()));
 });
@@ -12,16 +12,17 @@ self.addEventListener("activate",event=>{
 });
 self.addEventListener("fetch",event=>{
   const req=event.request;
-  if(req.method!=="GET"||new URL(req.url).origin!==self.location.origin)return;
+  if(req.method!=="GET"||!req.url.startsWith(self.registration.scope))return;
   event.respondWith((async()=>{
     try {
-      const response=await fetch(req,{cache:req.mode==="navigate"?"no-store":"default"});
-      if(response.ok){const cache=await caches.open(CACHE);cache.put(req,response.clone()).catch(()=>{});}
+      const response=await fetch(req,{cache:ASSETS.some(a=>new URL(a,self.registration.scope).pathname===new URL(req.url).pathname)?"no-cache":"default"});
+      if(response.ok&&response.status===200&&ASSETS.some(a=>new URL(a,self.registration.scope).pathname===new URL(req.url).pathname)){const cache=await caches.open(CACHE);cache.put(req,response.clone()).catch(()=>{});}
       return response;
     }catch(error){
-      const cached=await caches.match(req,{ignoreSearch:true});
+      const cache=await caches.open(CACHE);
+      const cached=await cache.match(req,{ignoreSearch:true});
       if(cached)return cached;
-      if(req.mode==="navigate"){const fallback=await caches.match("./index.html");if(fallback)return fallback;}
+      if(req.mode==="navigate"){const fallback=await cache.match("./index.html");if(fallback)return fallback;}
       return Response.error();
     }
   })());
