@@ -2,10 +2,11 @@
    Download only static game phrases. No microphone input reaches this player. */
 window.NicoleVoice=(()=>{
  const packs=new Map(), decoded=new Map();
+ let lipFrame=0,mouth=null;
  let run=0, source=null, player=null, timeout=0;
  function pack(id){
   if(!packs.has(id)){
-   const p=fetch('./voices/'+id+'.json').then(r=>{
+   const p=fetch('./speech71/'+id+'.json').then(r=>{
     if(!r.ok)throw Error('voice pack unavailable');
     return r.json();
    }).catch(e=>{if(packs.get(id)===p)packs.delete(id);throw e});
@@ -16,6 +17,7 @@ window.NicoleVoice=(()=>{
  function warm(id){pack(id).catch(()=>{})}
  function stop(){
   run++;clearTimeout(timeout);
+  cancelAnimationFrame(lipFrame);if(mouth){mouth.classList.remove('sync');mouth=null}
   if(source){source.onended=null;try{source.stop()}catch{}source.disconnect();source=null}
   if(player){player.onended=player.onerror=null;player.pause();player.removeAttribute('src');player=null}
  }
@@ -54,6 +56,23 @@ window.NicoleVoice=(()=>{
      node.connect(ctx.destination);
      node.onended=()=>finish(done);
      node.start(0);
+     // Sample only the playback buffer. No microphone data enters the animation.
+     const face=document.querySelector('.caller.talk,.caller.joy');
+     if(face&&node.buffer.getChannelData){
+      const pcm=node.buffer.getChannelData(0),rate=node.buffer.sampleRate,t0=ctx.currentTime;
+      mouth=face;face.classList.add('sync');
+      function lips(){
+       if(token!==run)return;
+       const off=Math.floor((ctx.currentTime-t0)*rate*pace);
+       let energy=0;
+       for(let j=off;j<off+560&&j<pcm.length;j+=4)energy+=pcm[j]*pcm[j];
+       const v=Math.min(1,1.04*Math.sqrt(energy));
+       face.style.setProperty('--jaw',String(.1+v*.95));
+       face.style.setProperty('--spoken',String(Math.min(1,v*5)));
+       lipFrame=requestAnimationFrame(lips);
+      }
+      lips();
+     }
      clearTimeout(timeout);timeout=setTimeout(fail,node.buffer.duration*1000/pace+2500);
      started();return;
     }catch{
