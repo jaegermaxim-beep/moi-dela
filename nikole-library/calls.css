@@ -428,12 +428,12 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 #pond11 svg{width:100%;height:100%;max-height:100%;overflow:visible}
 .caller.hasPond>.portrait{width:38%;height:74%;left:-3%;bottom:8%}
 .caller.hasPond .prop{display:none}
-.conversation .tile span .pondArt{width:94%;height:100%;max-width:235px;overflow:visible}
-.conversation .choice:is(.yes,.no) .tile span .pondArt{width:55%;margin-right:30%}
+.conversation .tile span .pondArt{position:absolute;inset:0;margin:auto;width:94%;height:98%;max-width:235px;overflow:visible;pointer-events:none}
+.conversation .choice:is(.yes,.no) .tile span .pondArt{width:55%;right:34%}
 .pondArt .mouth11{opacity:0}
 .pondArt .eye11,.pondArt .body11,.pondArt .hand11,.pondArt .pop11,.pondArt .mouth11{transform-box:fill-box;transform-origin:center}
 .pondArt .eye11{animation:blink 4.3s infinite}
-.guestTalk .little11:only-child .mouth11,.guestTalk .little11.asking11 .mouth11,.guestTalk .little11.calling11 .mouth11,.guestTalk .little11.waving11 .mouth11,.guestTalk .little11.jump11 .mouth11{opacity:1;animation:say .18s ease-in-out infinite alternate}
+.guestTalk .little11.solo11 .mouth11,.guestTalk .little11.asking11 .mouth11,.guestTalk .little11.calling11 .mouth11,.guestTalk .little11.waving11 .mouth11,.guestTalk .little11.jump11 .mouth11{opacity:1;animation:say .18s ease-in-out infinite alternate}
 .pondArt .float11{animation:float11 2.4s ease-in-out infinite}
 .pondArt .sail11{animation:sail11 1.15s ease-out both}
 .pondArt .pop11{animation:pop11 .45s ease-out both}
@@ -449,7 +449,7 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 @keyframes hop11{0%{transform:scale(1.1,.84)}48%{transform:translateY(-51px) scale(.97,1.05)}92%{transform:translateY(4px) scale(1.05,.94)}100%{transform:none}}
 @media(max-aspect-ratio:4/5){
  #pond11{inset:24% 0 0;width:100%}
- .caller.hasPond>.portrait{height:42%;width:49%;bottom:56%;left:0}
+ .caller.hasPond>.portrait{height:39%;width:46%;bottom:61%;left:0}
 }
 @media(prefers-reduced-motion:reduce){
  .pondArt *{animation:none!important}

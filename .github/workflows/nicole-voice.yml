@@ -1,4 +1,4 @@
-name: Verify boat and conductor scenes with voice and touch
+name: Verify pond illustrations and count each jump in the browser
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -47,18 +47,16 @@ jobs:
            const ready=()=>wait("!document.querySelector('#answerTools').hidden");
            const hear=()=>wait("!!window.testListener9");
            const step=async(t,n)=>{await say(t);await hear();if(n)await snap(n)};
-           await snap('home');await tap('duet0');await tap('start');await tap('mic');
-           await hear();await snap('menu');await step('ква ква','boat');
-           await step('eine eine','check');await step('одну','invite');
-           await step('нет','shore');await step('к цветам','flowers');
-           await say('ква ква');await wait("!!document.querySelector('.result')");await snap('end');await tap('home');
-           await page.setViewportSize({width:390,height:780});await snap('phone');
-           await tap('duet1');await tap('start');await ready();await snap('menu2');await tap('pick0');await ready();await snap('director');
-           await tap('pick1');await ready();await snap('two');await tap('pick0');await ready();await snap('bubble');
-           await tap('pick1');await ready();await snap('bubbles');await tap('end');await tap('home');
-           await page.setViewportSize({width:820,height:1100});await tap('duet0');await tap('start');await ready();await tap('pick0');await ready();await tap('pick1');await ready();await snap('both');
-           await tap('pick1');await ready();await snap('island');await tap('end');await tap('home');
-           await tap('duet1');await tap('start');await ready();await tap('pick1');await ready();await snap('song');
+           await tap('duet0');await tap('start');await ready();await snap('menu');
+           await tap('pick0');await ready();await snap('oneortwo');await tap('pick0');await ready();await snap('invite');
+           await tap('pick0');await ready();await snap('both');await tap('end');await tap('home');
+           await page.setViewportSize({width:390,height:780});
+           await page.evaluate(()=>{window.jumps=0;document.addEventListener('animationstart',e=>{if(e.animationName==='hop11')window.jumps++})});
+           await tap('duet1');await tap('start');await ready();await snap('worm');
+           await tap('pick0');await ready();await tap('pick1');await ready();await snap('jump');
+           console.log('animated jumps',await page.evaluate(()=>window.jumps));
+           await tap('pick0');await ready();await snap('bubble');
+           await tap('pick1');await ready();await snap('result');
            assert.equal(errors.length,0);
            console.log('browser ok')
            }catch(e){await snap('failure');throw e}finally{await browser.close()}

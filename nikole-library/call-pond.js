@@ -26,7 +26,7 @@ window.NicolePond=(()=>{
  const count=['board','jump','bubble','music'];
  const songWords='песня|песню|споем|петь|пой|песенка|песенку|спой|ля ля|ля ля ля|музыка|sing|lied';
  const animal='лягушка|лягушку|лягушки|лягушек|ква|ква ква|кваква|quak|quak quak|frosch|frog';
- const yes='да|ага|хочу|давай|угу|ja|я|yes|можно|иди|иди сюда|еще одну|еще|бери|садись|конечно';
+ const yes='да|ага|хочу|давай|угу|ja|yes|можно|иди|иди сюда|еще одну|еще|бери|садись|конечно';
  const no='нет|не надо|неа|nein|найн|no|не хочу|нет спасибо|останься';
  const option=(word,item,accept)=>({word,item,accept:accept.split('|')});
  const songOption=who=>option(who.song,'music',songWords);
@@ -38,7 +38,7 @@ window.NicolePond=(()=>{
   const t=(line,a,b)=>({pond:true,step,line,options:[a,b],item:''});
   if(count.includes(step)){
    const unit={board:'frog',jump:'pad',bubble:'bubble',music:'note'}[step];
-   const words=step==='board'?rabbit:step==='music'?frog:{one:frog.once,two:frog.twice};
+   const words=step==='board'?rabbit:step==='music'?frog:step==='bubble'?{one:frog.noCount,two:frog.yesCount}:{one:frog.once,two:frog.twice};
    const line=d.checking?(id===0?rabbit.check:frog.check):(step==='board'?rabbit.board:frog[step]);
    return t(line,option(words.one,unit+1,amount[0]),option(words.two,unit+2,amount[1]));
   }
@@ -156,11 +156,11 @@ window.NicolePond=(()=>{
     b+=group(x,167,.99,pad)+group(x,119,1,friend(j,fx==='wave'?'waving11':d.step==='invite'?'asking11':''));
    }
    let riders='';
-   for(let j=0;j<d.aboard;j++)riders+=group(d.aboard===1?58:10+j*96,0,1,friend(j,beat===j+1?'calling11':''),(fx==='embark'||fx==='join'&&j===1)?'onboard11':'');
+   for(let j=0;j<d.aboard;j++)riders+=group(d.aboard===1?58:10+j*96,0,1,friend(j,beat===j+1?'calling11':fx==='join'&&j===1?'solo11':''),(fx==='embark'||fx==='join'&&j===1)?'onboard11':'');
    b+=group(boatX,85,1,riders+group(0,78,1,hull),fx==='sail'?'sail11':'float11');
    if(fx==='note')b+=group(boatX+beat*67,8,.74,note,'pop11');
   }else{
-   b+=group(140,126,2,pad)+group(163,66,1.55,friend(false,fx==='jump'?'jump11':beat?'calling11':''));
+   b+=group(140,126,2,pad)+group(163,66,1.55,friend(false,fx==='jump'?'jump11':beat?'calling11':'solo11'));
    for(let j=0;j<d.total;j++){
     const shape=d.last==='music'?note:d.last==='bubble'?bubble:pad;
     b+=group(j?342:48,d.last==='jump'?145:15,1,shape,beat===j+1?'pop11':'');
