@@ -6,7 +6,7 @@ window.NicoleVoice=(()=>{
  let run=0, source=null, player=null, timeout=0;
  function pack(id){
   if(!packs.has(id)){
-   const p=fetch(id===23?'./music90.json':id===22?'./music80.json':'./speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
+   const p=fetch(id>=50?'./duet10/'+(id>=60?'song':'')+(id%10)+'.json':id===23?'./music90.json':id===22?'./music80.json':'./speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
     if(!r.ok)throw Error('voice pack unavailable');
     return r.json();
    }).catch(e=>{if(packs.get(id)===p)packs.delete(id);throw e});
@@ -33,7 +33,7 @@ window.NicoleVoice=(()=>{
   const resume=ctx&&ctx.state!=='running'?ctx.resume().catch(()=>{}):null;
   async function start(){
    let encoded,key;
-   for(const candidate of new Set(id===22||id===23?[id]:[id,id+11,id+33,10,21,43])){
+   for(const candidate of new Set(id>=50||id===22||id===23?[id]:[id,id+11,id+33,10,21,43])){
     if(token!==run)return;
     const bank=await pack(candidate).catch(()=>null);
     if(bank&&Object.hasOwn(bank,line)){encoded=bank[line];key=candidate;break}

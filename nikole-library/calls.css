@@ -387,3 +387,38 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 #frames .frame9:nth-child(3) .portrait{transform:rotate(12deg) scale(1.07)}
 .conversation .caller:not(.sock9) .prop.commandProp{right:7%;top:auto;bottom:6%;font-size:clamp(50px,min(10vw,11dvh),96px)}
 .kid .tile{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* Three large, readable destinations. Keep the whole collection one level down. */
+.studio10{max-width:1070px;min-height:100dvh;background:radial-gradient(ellipse at 50% 37%,#fff0c966,transparent 68%)}
+.studio10 .lead{justify-content:center;text-align:center;margin:clamp(22px,6dvh,68px) 0 clamp(20px,4.7dvh,52px)}
+.studio10 .friends{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.4vw,25px)}
+.studio10 .friend{border:5px solid white;box-shadow:0 6px 0 #e7d8cd73,0 13px 28px #66402e0e}
+.studio10 .frame{height:clamp(160px,min(31vw,42dvh),345px);border-radius:23px}
+.studio10 .title10{padding:clamp(13px,2.6dvh,24px) 4px}
+.studio10 .title10 b{padding:0;font-size:clamp(19px,2.6vw,29px)}
+.studio10 small{display:block;color:#816b86;font-weight:650;font-size:clamp(14px,1.7vw,18px);margin-top:4px}
+.studio10 footer{display:flex;align-items:center;justify-content:center;margin-top:clamp(22px,5dvh,64px);position:relative}
+.studio10 footer button{background:#f4eafa;color:#70499c;box-shadow:none}
+.studio10 footer small{font-size:12px;position:absolute;right:4px}
+.studioCall #notes i{color:#fffde8;text-shadow:0 2px 6px #603c8061}
+.studioCall #notes i.played{color:#ffdc5a;text-shadow:0 3px 4px #77404e99}
+.studioCall .tile{min-width:132px}
+@media(max-width:625px) and (orientation:portrait){
+ .studio10{padding:14px 15px 20px}
+ .studio10 .friends{grid-template-columns:1fr;gap:12px}
+ .studio10 .friend{flex-direction:row;border-radius:22px;text-align:left;justify-content:start}
+ .studio10 .frame{width:39%;height:clamp(88px,18dvh,157px);border-radius:17px}
+ .studio10 .dial{width:30px;height:30px;right:4px;bottom:4px}
+ .studio10 .dial svg{width:15px;height:15px}
+ .studio10 .title10{padding:8px 0 8px 5vw}
+ .studio10 .title10 b{font-size:clamp(18px,5.4vw,26px)}
+ .studio10 footer{flex-direction:column;gap:8px;margin-top:22px}
+ .studio10 footer small{position:static}
+ .studio10 .lead{margin:2.7dvh 0}
+ .studio10 .lead h1{font-size:31px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .studio10 .lead{margin:10px 0}.studio10 .lead h1{font-size:26px}
+ .studio10 .lead p,.studio10 .title10 small{display:none}
+ .studio10 .frame{height:36dvh}.studio10 .title10{padding:6px 0}.studio10 .title10 b{font-size:16px}
+ .studio10 footer{margin-top:12px}
+}

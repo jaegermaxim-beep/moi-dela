@@ -12,10 +12,11 @@ global.requestAnimationFrame=()=>1;global.cancelAnimationFrame=()=>{};
 global.confirm=()=>true;
 global.SpeechRecognition=class{start(){mic=this;this.onstart()}abort(){mic=null}};
 const voices=Array.from({length:11},(_,i)=>({...require('./speech71/'+i+'.json'),...require('./speech80/'+i+'.json'),...require('./speech90/'+i+'.json')}));
+for(let i=0;i<3;i++){voices[50+i]=require('./duet10/'+i+'.json');voices[60+i]=require('./duet10/song'+i+'.json')}
 voices[22]=require('./music80.json');voices[23]=require('./music90.json');
 let playTask;
 global.NicoleVoice={warm(){},stop(){clearTimeout(playTask)},play(ctx,id,line,pace,start,end){assert(voices[id][line]||voices[10][line],'missing audio '+id+' '+line);spoken.push([id,line]);start();playTask=setTimeout(end,90)}};
-for(let x of ['art','stories','words','plan','music','remote','play'])require('./call-'+x+'.js');
+for(let x of ['art','stories','words','plan','music','remote','play','duet'])require('./call-'+x+'.js');
 vm.runInThisContext(fs.readFileSync('calls.js','utf8').replace(/\}\)\(\);\s*$/,'window.testApi=()=>({phase,idx,turn,paused,shown,lastItem,teaching,actor,enabled,interpret,confirmation,answerAction,settings,who,invite,game,trail,target,longWord,noteWord,pictureTime,paceSamples,topicsOpen,repairCount,lastCmd,activity,adultOpen,picksToday});})();'));
 const tap=a=>listeners.click({target:{closest:()=>({dataset:{do:a}})}});
 const get=()=>testApi();
@@ -260,5 +261,57 @@ for(const d of Object.values(V.deck)){
  }
 }
 console.log('Version 9.0. All 10 song shortcuts, context, retry, boundaries, echo, rotating goals and '+Object.keys(V.deck).length+' games, '+checks+' choices passed');
+
+const du=global.NicoleDuet;
+for(let i=0;i<3;i++){
+ for(const line of du.bank[i])assert(voices[50+i][line],line);
+ for(const line of du.songs)assert(voices[60+i][line],line);
+ for(let visit=0;visit<=1;visit++)for(let path=0;path<=1;path++)for(let end=0;end<=1;end++)for(let level=0;level<=4;level++){
+  const d={visit,path:0,end:0,level,soft:false,hits:0};let idx=0;
+  while(idx<7){
+   const t=du.turn(i,idx,d),k=idx===1?path:idx===4?end:0;
+   const a=du.match(t.options[k].word,t);
+   assert.equal(a,t.song?'hit10':'pick'+k,t.line);
+   const answer=du.advance(i,idx,d,t,a);
+   for(const line of [t.line,t.lead,...answer.lines].filter(Boolean))assert(voices[50+i][line]||voices[60+i][line],line);
+   if(idx===5)assert.equal(answer.next,level?6:7);
+   assert(answer.next>idx);idx=answer.next;
+  }
+  assert.equal(d.path,path);assert.equal(d.end,end);
+ }
+}
+await tap('home');await tap('duet0');await tap('start');await waiting();
+if(!get().enabled)await tap('mic');
+get().settings.verify=false;
+assert.equal(get().turn.line,'Ми-ми-ми');
+for(const w of ['ми ми ми','МимиМИ!','Mi-mi-mi','ми, ми… ми'])assert.equal(get().interpret(w),'hit10');
+for(const w of ['не ми ми ми','миша','мимо','мими 2','да','Tschüss Hallo',''])assert.equal(get().interpret(w),'');
+await say('Hallo');await waiting();assert.equal(get().idx,0);
+await say('мыло');await waiting();assert.equal(get().idx,0);
+await say('ми ми ми',.48);assert.equal(get().confirmation,'hit10');assert.equal(get().idx,0);
+await tap('retry');await say('мимими');await waiting();
+assert(spoken.at(-2)[1].includes('Три «ми»'));assert.equal(get().idx,1);
+await say('ля ля ля');await waiting();assert.equal(get().idx,1);assert.equal(spoken.at(-2)[1],'Ля-ля-ля');
+await say('ещё');await waiting();assert.equal(get().idx,1);assert.equal(spoken.at(-2)[1],'Ми-ми-ми');
+await say('в шапку');await waiting();assert.equal(get().turn.line,'Бо-бо-бо');
+await say('бо бо бо');await waiting();
+await say('иди');await waiting();
+await say('спать');await waiting();assert.equal(get().turn.line,'Ля-ля-ля');assert.equal(spoken.at(-1)[1],'~Ля-ля-ля');
+await say('ля ля ля');await waiting();assert.equal(get().turn.line,'Ми-ми-ма');
+await say('ми ми ма');await until(()=>get().phase==='end');assert.equal(spoken.at(-1)[1],'Тише, мышка уснула.');
+await tap('start');await waiting();if(!get().enabled)await tap('mic');
+await say('ми ми');await waiting();assert.equal(spoken.at(-2)[1],'Ми');
+await say('домик');await waiting();assert.equal(get().turn.line,'Та-та');
+await say('ля ля ля');await waiting();assert.equal(spoken.at(-2)[1],'~Ля-ля-ля');
+await say('nein',.5);await waiting();assert(get().paused);
+await tap('pick0');await waiting();assert.equal(get().idx,3);
+await say('тук');await waiting();await pick();await tap('pick0');await until(()=>get().phase==='end');
+await tap('home');await tap('duet1');await tap('start');await waiting();if(!get().enabled)await tap('mic');
+await say('Tschüss');await until(()=>get().phase==='end');
+await tap('home');await tap('duet2');await tap('start');await waiting();
+const last=spoken.length;
+await pick();assert.equal(spoken[last][1],'Давай вместе!');
+await tap('undo');await waiting();assert.equal(get().idx,0);await tap('home');
+console.log('Version 10.0. All 120 routes, direct and partial replies, alternate tunes, refusal, replay, gesture and confidence checks passed');
 
 })().catch(e=>{console.error(e,spoken.slice(-6));process.exitCode=1})
