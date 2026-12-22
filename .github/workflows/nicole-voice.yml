@@ -29,7 +29,7 @@ jobs:
       - name: Synthesize fixed dialogue using Silero v5 voices
         run: |
           pip install --quiet 'torch==2.7.1' --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet 'lameenc==1.8.1' numpy omegaconf
+          pip install --quiet 'lameenc==1.8.1' numpy omegaconf scipy soundfile
           curl -fsSL --retry 2 'https://models.silero.ai/models/tts/ru/v5_ru.pt' -o model.pt
           mkdir voices
           python <<'PY'
