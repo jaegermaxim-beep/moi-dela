@@ -24,14 +24,27 @@ function notify(message){
  noticeTimer=setTimeout(()=>box.textContent='',3800);
 }
 const prefsKey='nicole-call-settings-v1';
-let settings={words:{},pace:1,auto:false,level:0,volume:true,counts:{}};
+let settings={words:{},pace:1,aliases:[],lang:"de-DE",verify:false,voiceStart:false,instant:false,hints:true,level:0,volume:true,counts:{}};
 try{Object.assign(settings,JSON.parse(localStorage.getItem(prefsKey)||'{}'))}catch{}
 function save(){try{localStorage.setItem(prefsKey,JSON.stringify(settings))}catch{notify('Настройки доступны только до закрытия страницы.')}}
-let ctx,activeTone=[],phase,who,idx,turn,seq=0,timers=[],choiceReady=false;
-let voiceStream,cam,analyser,processor,input,frame,micSeq=0,camSeq=0;
-let currentUrl,previewUrl,voice,playing,cacheDB,noise=0,calibrated=false;
+let ctx,activeTone=[],phase,who,idx,turn,seq=0,timers=[];
+let cam,camSeq=0,currentUrl,previewUrl,voice,playing,cacheDB;
 let prev=-1,lastItem=null;
 const synth=window.speechSynthesis;
+const recorded=window.NicoleVoice;
+let reading=false;
+function checkSound(){
+ hush();
+ settings.volume=true;save();
+ const ac=context(),el=$('[data-do="check"]');
+ function label(t){if(el)el.innerHTML=icon('sound')+t}
+ label('Загружаю голос…');
+ if(!recorded){label('Обновите страницу');return}
+ recorded.play(ac,0,'Николь, привет!',settings.pace,
+  ()=>label('Николь, привет!'),
+  ()=>label('Проверить голос'),
+  ()=>{label('Повторить проверку');notify('Не удалось включить запись. Проверьте интернет и нажмите ещё раз.')});
+}
 function context(){
  try{if(!ctx||ctx.state==='closed')ctx=new(window.AudioContext||window.webkitAudioContext)();
  if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{});return ctx}catch{return null}
@@ -51,34 +64,30 @@ function after(ms,fn){
  const s=seq;const timer=setTimeout(()=>{if(seq===s)fn()},ms);timers.push(timer);return timer;
 }
 function hush(){
- seq++;timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(frame);choiceReady=false;
+ recorded?.stop();reading=false;
+ seq++;timers.forEach(clearTimeout);timers=[];closeMic();
  activeTone.forEach(o=>{try{o.stop()}catch{}});activeTone=[];
- if(voice){voice.onend=voice.onerror=null;voice=null}
- if(synth)try{synth.cancel()}catch{}
+ if(voice){voice.onend=voice.onerror=null;voice=null;try{synth.cancel()}catch{}}
  if(playing){playing.onended=playing.onerror=null;playing.pause();playing.removeAttribute('src');playing.hidden=true;playing=null}
  if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl=null}
  if($('.caller .portrait'))$('.caller .portrait').style.visibility='';
  if($('#mic'))$('#mic').classList.remove('hearing');
 }
 function stop(s){if(s)s.getTracks().forEach(t=>t.stop())}
-function closeMic(){
- micSeq++;cancelAnimationFrame(frame);stop(voiceStream);voiceStream=null;
- if(input)input.disconnect();if(processor)processor.disconnect();if(analyser)analyser.disconnect();
- input=processor=analyser=null;calibrated=false;
-}
 function closeCamera(){camSeq++;stop(cam);cam=null;const el=$('#mirror');if(el){el.srcObject=null;el.hidden=true}}
 function leave(){
+ enabled=false;remote.offer("Ожидаем звонок");
  hush();closeMic();closeCamera();
  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
  document.getElementById('status').textContent='';
 }
 function show(html){app.innerHTML=html;window.scrollTo(0,0)}
 function home(){
- leave();phase='home';who=null;
+ leave();if(!remote.isHost())remote.close();phase='home';who=null;recorded?.warm(0);
  show('<div class="directory"><nav><a href="./">'+icon('back')+'Сказки</a><div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
- '<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div>'+btn('incoming','Кто мне звонит?','phone','primary',true)+'</header>'+
+ '<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div><div class="voiceButtons">'+btn('check','Проверить голос','sound','testVoice',true)+btn('incoming','Кто мне звонит?','phone','primary',true)+'</div></header>'+
  '<div class="friends">'+all.map(a=>'<button class="friend" style="--hue:'+a.color+';--delay:-'+a.id*.45+'s" data-do="dial'+a.id+'" aria-label="Позвонить · '+a.name+'"><div class="frame">'+art.portrait(a.id)+'<span class="dial">'+icon('video')+'</span></div><b>'+a.name+'</b></button>').join('')+'</div>'+
- '<div class="smallNote">'+icon('safe')+'Игра в звонки · Микрофон и камера включаются только по вашему выбору</div></div>');
+ '<div class="smallNote">'+icon('safe')+'Версия 7.1 · Микрофон и камера включаются только по вашему выбору</div></div>');
 }
 function caller(){
  return '<div class="caller">'+art.portrait(who.id)+'<video class="actorVideo" playsinline hidden></video><div class="prop"></div></div>';
@@ -88,34 +97,46 @@ function shell(cls,html){
 }
 function mood(cls){if($('.caller'))$('.caller').className='caller '+cls}
 function prop(v,cls=''){
- const el=$('.prop');el.className='prop '+cls;el.textContent=v||'';
+ const el=$('.prop');el.className='prop '+cls;
+ if(v==='⚽')el.innerHTML='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fffdf4" stroke="#48547b" stroke-width="4"/><path d="M50 30 69 44 62 65H38L31 44ZM10 29 29 13 28 32 12 42ZM90 29 71 13 72 32 88 42ZM5 61 22 69 30 90 13 78ZM95 61 78 69 70 90 87 78ZM35 8 50 18 65 8ZM35 93 50 82 65 93Z" fill="#48547b"/><path d="M50 30V16M31 44 23 32M69 44 78 32M38 65 25 76M62 65 75 76" fill="none" stroke="#48547b" stroke-width="3"/></svg>';
+ else el.textContent=v||'';
  const actor=$('.caller .portrait');
- actor.classList.toggle('peeking',who.id===1&&phase==='talk'&&(idx===0||idx===3));
+ actor.classList.toggle('peeking',who.id===1&&phase==='talk'&&idx===0);
  actor.classList.toggle('flying',who.id===7&&phase==='joy'&&idx!==5);
 }
 function ring(i,incoming){
- leave();who=all[i];prev=i;phase='ring';context();
+ leave();who=all[i];prev=i;phase='ring';context();recorded?.warm(i);
  shell('ring','<div class="ringlabel"><p>'+(incoming?'Тебе звонит':'Звоним…')+'</p><h2>'+who.name+'</h2><p>'+who.title+'</p></div>'+caller()+
  '<div class="actions"><div>'+btn('home','Отмена','phone','round reject')+'<b>Отмена</b></div><div>'+btn('start','Начать разговор','phone','round accept')+'<b>'+(incoming?'Ответить':'Начать')+'</b></div></div>');
  function chime(){tone(incoming?'ring':'dial')}
  chime();
  if(incoming){after(2150,chime);after(4300,chime);after(29000,home)}
- else after(1480,start);
+
 }
 function start(){
  if(phase!=='ring'&&phase!=='end')return;
- leave();idx=0;lastItem=null;context();
- shell('conversation','<div class="top"><div class="tag"><i></i>'+who.name+'</div><div class="row">'+btn('audio','Озвучка','sound','tool')+btn('cam','Моя камера','video','tool')+'</div></div><video autoplay muted playsinline id="mirror" hidden></video>'+
- caller()+'<div class="panel"><div id="phrase" aria-live="polite"></div><div id="guide"></div><div class="pick"></div></div>'+
- '<div class="actions">'+btn('replay','Повторить','repeat','round')+'<button id="mic" class="round" data-do="mic"></button>'+btn('end','Завершить звонок','phone','round reject')+'</div>');
- updateTools();if(settings.auto)openMic();ask();
+ leave();idx=0;lastItem=null;context();actor=who.id;teaching=false;paused=false;lastAction='';turn=null;stack=[];repairUsed=false;
+ enabled=!!(settings.voiceStart&&consent&&recognizer);
+ shell('conversation','<div class="top"><div class="tag"><i></i>'+who.name+'</div><div class="row">'+btn('tray','Пульт','parent','tool')+btn('audio','Озвучка','sound','tool')+btn('cam','Моя камера','video','tool')+'</div></div><video autoplay muted playsinline id="mirror" hidden></video>'+
+ caller()+'<div class="partner"></div><div id="tray" hidden></div><div class="panel"><div id="phrase" aria-live="polite"></div><div id="guide"></div><div class="pick"></div></div>'+
+ '<div class="actions">'+btn('replay','Повторить','repeat','round')+'<button id="mic" class="round" data-do="mic"></button>'+
+ '<button data-do="no" class="round stopHand" aria-label="Стоп">✋</button>'+btn('end','Завершить звонок','phone','round reject')+'</div>'+
+ '<div id="answerTools">'+btn('show','Картинки')+btn('model','Послушать','sound','',true)+btn('demo','Вместе')+(who.id===0?btn('teach','Научи Ася'):'')+btn('undo','Назад')+'</div>');
+ ask();
 }
 function updateTools(){
- if(!$('#mic'))return;
- const b=$('#mic');b.innerHTML=icon(voiceStream?'mic':'mute');b.className='round '+(voiceStream?'on':'off');
- b.title=voiceStream?'Выключить микрофон':'Включить микрофон';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',!!voiceStream);
- for(let [k,val] of [['cam',!!cam],['audio',settings.volume]]){
- const b=$('[data-do="'+k+'"]');b.classList.toggle('active',val);b.setAttribute('aria-pressed',val)}
+ const b=$('#mic');if(!b)return;
+ b.innerHTML=icon(enabled?'mic':'mute');b.classList.toggle('on',enabled);b.classList.toggle('off',!enabled);
+ b.title=listening?'Остановить микрофон':enabled?'Слушать ещё раз':'Включить микрофон';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',!!listening);
+ for(const [k,val] of [['cam',!!cam],['audio',settings.volume]]){
+  const button=$('[data-do="'+k+'"]');button.classList.toggle('active',val);button.setAttribute('aria-pressed',val);
+  if(k==='audio'){button.setAttribute('aria-label',val?'Выключить звук':'Включить звук');button.innerHTML=icon('sound')+(val?'':'Вкл');button.classList.toggle('silenced',!val)}
+ }
+ $('[data-do="undo"]').hidden=!stack.length;
+ $('[data-do="demo"]').hidden=paused||teaching;
+ $('[data-do="tray"]').disabled=phase!=='wait';
+ $('[data-do="model"]').hidden=phase!=='wait';
+ if($('[data-do="teach"]'))$('[data-do="teach"]').textContent=teaching?'К игре':'Научи Ася';
 }
 async function openCamera(){
  if(cam){closeCamera();updateTools();return}
@@ -129,46 +150,259 @@ async function openCamera(){
  }catch{if(r===camSeq){closeCamera();notify('Камера недоступна. Игра продолжается без неё.')}}
  updateTools();
 }
-async function openMic(){
- if(voiceStream){closeMic();updateTools();if(phase==='wait')guide();return}
- const r=++micSeq,ac=context();
- try{
-  if(!ac)throw Error();
-  const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-  if(r!==micSeq){stop(s);return}
-  voiceStream=s;input=ac.createMediaStreamSource(s);processor=ac.createBiquadFilter();processor.type='highpass';processor.frequency.value=155;
-  analyser=ac.createAnalyser();analyser.fftSize=1024;input.connect(processor);processor.connect(analyser);
-  s.getAudioTracks()[0].onended=()=>{if(r===micSeq){closeMic();updateTools();if(phase==='wait')guide()}};
-  updateTools();if(phase==='wait'){guide();listen()}
- }catch{if(r===micSeq){closeMic();updateTools();notify('Нет доступа к микрофону. Можно отвечать касанием.')}}
+const D=window.NicoleDialogue, W=window.NicoleWords, remote=window.NicoleRemote;
+const recognizer=window.SpeechRecognition||window.webkitSpeechRecognition;
+let listening=null,enabled=false,consent=false,paused=false,shown=false,stack=[],teaching=false,lastAction,repairUsed=false;
+let actor=0,openTray=false,attempted=false,recMessage='',confirmation='',micTimer;
+const current=()=>teaching?D.teach:who.turns;
+const inputMenu=()=>paused?[{word:'Играть',item:'▶️'},{word:'Пока',item:'👋'}]:turn.options;
+const object=x=>x==='*'?lastItem:x;
+const longWord=w=>settings.level===1?D.models[w]||w:w;
+function closeMic(){
+ const old=listening;listening=null;clearTimeout(micTimer);
+ if(old){old.onresult=old.onend=old.onerror=old.onnomatch=old.onstart=null;try{old.abort()}catch{}}
+ if($('#mic'))$('#mic').classList.remove('hearing');
 }
-// Short, locally measured energy bursts. Never transcribe, upload or classify words.
-function listen(){
- cancelAnimationFrame(frame);if(!analyser||phase!=='wait'||choiceReady||voice)return;
- const sample=new Float32Array(analyser.fftSize),begin=performance.now(),token=seq;
- let loud=0,quiet=0,last=begin;
- if(!calibrated)noise=.003;
- function tick(now){
-  if(!analyser||phase!=='wait'||token!==seq||choiceReady)return;
-  analyser.getFloatTimeDomainData(sample);let sum=0;for(const s of sample)sum+=s*s;
-  const rms=Math.sqrt(sum/sample.length),dt=Math.min(48,now-last);last=now;
-  if(now-begin<240){if(!calibrated)noise=.8*noise+.2*Math.min(.022,rms)}
-  else{
-   calibrated=true;
-   const strong=rms>Math.max(.012,noise*2.65);
-   if(strong){loud+=dt;quiet=0}
-   else{noise=noise*.98+.02*rms;quiet+=dt;if(quiet>95&&loud<105)loud=0}
-   $('#mic').classList.toggle('hearing',strong);
-   if(loud>=105&&quiet>175&&loud<2800){
-    if(turn.options){choiceReady=true;$('#mic').classList.remove('hearing');guide();mood('joy');return}
-    respond();return;
-   }
-   if(loud>=2800){loud=0;noise=Math.max(noise,rms*.68)}
-  }
-  frame=requestAnimationFrame(tick);
+function resetAnswer(){
+ closeMic();recMessage='';confirmation='';attempted=false;
+}
+function toggleMic(){
+ if(!recognizer){notify('В этом браузере нет распознавания речи. Выберите картинку или пульт.');reveal();return}
+ if(enabled&&listening){enabled=false;settings.voiceStart=false;save();closeMic();recMessage='Микрофон выключен';guide();updateTools();return}
+ if(enabled&&phase!=='wait'){enabled=false;settings.voiceStart=false;save();updateTools();return}
+ if(!consent){
+  if(!confirm('Включить распознавание речи в этой вкладке? Браузер может передавать голос своей службе распознавания. Игра не сохраняет звук или расшифровки. Слушаем одну фразу за раз в паузах. Язык можно выбрать в разделе «Родителям».'))return;
+  consent=true;
  }
- frame=requestAnimationFrame(tick);
+ enabled=true;resetAnswer();context();updateTools();
+ if(phase==='wait'){reveal();listen()}else notify('Микрофон включится после реплики.');
 }
+function listen(){
+ if(!enabled||!consent||!recognizer||listening||reading||phase!=='wait'||document.hidden||confirmation||openTray||attempted)return;
+ attempted=true;
+ const token=seq;
+ function failed(message){
+  if(token!==seq||phase!=='wait')return;
+  closeMic();recMessage=message;reveal();updateTools();guide();
+ }
+ try{
+  const r=listening=new recognizer();r.lang=settings.lang;r.interimResults=false;r.continuous=false;r.maxAlternatives=1;
+  const valid=()=>token===seq&&phase==='wait'&&listening===r;
+  r.onstart=()=>{if(valid()){recMessage='Слушаю…';guide();$('#mic').classList.add('hearing')}};
+  r.onresult=e=>{
+   if(!valid())return;
+   const result=e.results[e.resultIndex||0];if(!result?.isFinal)return;
+   const alt=result[0],raw=alt?.transcript||'';
+   const answer=interpret(raw);
+   closeMic();updateTools();
+   if(!answer){
+    recMessage=raw?'Слышу «'+raw.slice(0,42)+'». Можно показать.':'Можно показать или попробовать ещё раз.';
+    reveal();guide();
+    if(raw&&!repairUsed&&!paused){repairUsed=true;aside(D.repair,null,'',false)}
+    return;
+   }
+   if(settings.verify||!Number.isFinite(alt.confidence)||alt.confidence<.72){
+    confirmation=answer;recMessage='Слышу «'+raw.slice(0,42)+'». Верно?';reveal();guide();return;
+   }
+   answerAction(answer);
+  };
+  r.onnomatch=()=>{if(valid())failed('Не разобралось. Покажи или нажми микрофон.')};
+  r.onerror=e=>{
+   if(!valid())return;
+   const denied=['not-allowed','service-not-allowed','language-not-supported','audio-capture'].includes(e.error);
+   if(denied)enabled=false;
+   failed(denied?'Речь недоступна. Можно показать.':e.error==='no-speech'?'Я жду. Можно показать.':'Попробуйте микрофон ещё раз или покажите.');
+  };
+  r.onend=()=>{if(valid())failed('Я жду. Чтобы сказать ещё раз, нажми микрофон.')};
+  micTimer=setTimeout(()=>{if(valid())failed('Я жду. Можно ответить картинкой.')},12500);
+  recMessage='Включаю микрофон…';updateTools();guide();r.start();
+ }catch{failed('Микрофон недоступен. Можно показать.')}
+}
+function interpret(raw){
+ const normalized=W.norm(raw);
+ if(!paused&&turn.options.some(o=>o.word==='Дай')){
+  if(/мяч/.test(normalized)&&object(turn.item)!=='⚽')return '';
+  if(/яблоко|ням/.test(normalized)&&object(turn.item)!=='🍎')return '';
+ }
+ let a=W.parse(raw,inputMenu(),settings.aliases);
+ if(a==='no'&&!paused&&turn.options[1]?.word==='Нет')return 'pick1';
+ if(a==='done'&&!paused&&turn.options[1]?.word==='Всё')return 'pick1';
+ if(paused&&a==='resume')a='pick0';
+ if(paused&&a==='bye')a='pick1';
+ if(a==='resume'&&!paused)return '';
+ return a;
+}
+function selectActor(id){
+ if(actor!==id){
+  $('.caller .portrait').outerHTML=art.portrait(id);actor=id;
+ }
+ $('.tag').innerHTML='<i></i>'+all[id].name;
+}
+function controls(){
+ const picks=inputMenu().map((o,i)=>['pick'+i,o.word]);
+ const extras=Object.entries(D.social).filter(([id,v])=>!picks.some(([,label])=>label===v[1])&&id!=='resume').map(([id,v])=>[id,v[1]]);
+ return [...picks,...extras,['replay','Повторить'],['demo','Показать вдвоём'],...(stack.length?[['undo','Шаг назад']]:[])];
+}
+function share(){remote.offer(who.name+' · '+(paused?'Пауза':turn.line),controls())}
+function picture(o,i){
+ const w=o.word,kind=({'Да':'yes','Нет':'no','Стой':'no','Всё':'done','Ещё':'more','Пока':'bye','Играть':'yes'})[w]||'item';
+ let pic=object(o.item);
+ if(kind==='yes'||kind==='no')pic=art.portrait(who.id)+'<em>'+(kind==='yes'?'👍':'✋')+'</em>';
+ if(kind==='more')pic='<b>'+pic+'</b>'+icon('repeat');
+ if(kind==='done')pic='👐';
+ if(w==='В яблоко')pic='🍎';
+ const cue=confirmation==='pick'+i?' voiceCue':'';
+ return '<div class="choice '+kind+'"><button aria-label="'+w+'" class="tile'+cue+'" data-do="pick'+i+'"><span>'+pic+'</span><strong>'+longWord(w)+'</strong></button>'+
+ '<button class="hear" data-do="hear'+i+'" aria-label="Послушать · '+w+'">'+icon('sound')+'</button></div>';
+}
+function drawAnswers(){
+ if(phase!=='wait')return;
+ const list=inputMenu();
+ const extra=Object.hasOwn(D.social,confirmation)?D.social[confirmation]:null;
+ $('.pick').innerHTML=extra?'<button data-do="confirmWord" class="acceptWord"><span>'+extra[0]+'</span>'+extra[1]+'</button>'+btn('retry','По-другому','repeat','',true):
+  shown?list.map(picture).join(''):'';
+ $('#tray').hidden=!openTray;
+ if(openTray)$('#tray').innerHTML=controls().map(([id,label])=>btn('act-'+id,label)).join('');
+}
+function reveal(){if(phase==='wait'){shown=true;drawAnswers()}}
+function guide(){
+ if(phase!=='wait')return;
+ $('#guide').textContent=recMessage||(paused?'Можно продолжить или попрощаться':shown?'Можно сказать или показать':enabled?'Твоя очередь':'Твоя очередь · можно показать');
+}
+function sceneProp(){
+ if(paused){prop('✋');return}
+ const hiding=!teaching&&(who.id===1&&idx===3||who.id===6&&idx===2);
+ prop(object(turn.item),hiding?'hiddenProp':!teaching&&who.id===4&&idx===2?'running':'');
+ $('.caller').classList.toggle('hiddenFriend',hiding&&who.id===1);
+ $('.caller').classList.toggle('walking',!teaching&&who.id===4&&idx===2);
+}
+function resetStage(){
+ $('#answerTools').hidden=true;
+ hush();resetAnswer();openTray=false;shown=false;
+ $('#tray').hidden=true;$('.pick').innerHTML='';$('.partner').innerHTML='';$('.stage').classList.remove('duet','swap');
+ selectActor(who.id);$('.caller').className='caller';$('#guide').textContent='';
+ remote.offer(who.name+' говорит',[['no','Стоп'],['bye','Пока']]);
+ updateTools();
+}
+function ask(silent=false){
+ resetStage();phase='talk';turn=current()[idx];mood('talk'+(idx===0?' wave':''));sceneProp();
+ if(silent||paused){wait();return}
+ speak(turn.line,wait,turn.key);
+}
+function wait(){
+ phase='wait';mood('wait');sceneProp();
+ $('#phrase').textContent=paused?'Хорошо. Остановимся.':turn.line;
+ $('#answerTools').hidden=false;updateTools();guide();share();
+ if(paused||settings.instant||recMessage){reveal()}
+ if(enabled)after(380,listen);
+ if(paused)return;
+ after(3800,()=>{
+  if(phase!=='wait'||openTray||confirmation)return;
+  $('.caller').classList.add('listen');reveal();guide();
+ });
+ after(6500,()=>{
+  if(phase!=='wait'||openTray||confirmation||recMessage||remote.ready())return;
+  if(listening||!settings.hints){reveal();guide();return}
+  model();
+ });
+}
+function model(single){
+ if(phase==='hint'){hush();phase='wait'}
+ if(phase!=='wait')return;
+ const list=inputMenu();const words=list.map((o,i)=>({word:longWord(o.word),i})).filter(o=>single===undefined||single===o.i);
+ resetStage();phase='wait';reveal();phase='hint';mood('wait');$('#answerTools').hidden=false;updateTools();share();
+ function next(){
+  if(!words.length){
+   phase='wait';$('#answerTools').hidden=false;$('#phrase').textContent=paused?'Хорошо. Остановимся.':turn.line;sceneProp();reveal();guide();share();updateTools();
+   if(enabled)after(400,listen);return;
+  }
+  $('#guide').textContent='Можно вместе';
+  const {word,i}=words.shift();
+  const card=$('[data-do="pick'+i+'"]');
+  if(card)card.classList.add('voiceCue');
+  speak(word,()=>after(300,()=>{card?.classList.remove('voiceCue');next()}),null,10);
+ }
+ next();
+}
+function remember(){
+ stack.push({idx,lastItem,paused,lastAction,teaching});
+ if(stack.length>24)stack.shift();
+}
+function undo(){
+ if(!stack.length)return;
+ const s=stack.pop();idx=s.idx;lastItem=s.lastItem;paused=s.paused;lastAction=s.lastAction;teaching=s.teaching;repairUsed=false;
+ ask(true);reveal();
+}
+function aside(line,item,act='',restart=true){
+ const saved=recMessage;resetStage();phase='aside';mood('talk '+act);
+ prop(item||object(turn.item));speak(line,()=>{
+  if(!restart){recMessage=saved;attempted=true}
+  wait();reveal();
+ });
+}
+function stopStory(){
+ if(!turn||phase==='end')return;
+ if(!paused)remember();paused=true;aside(D.social.no[2],'✋','shake');
+}
+function goodbye(done=false){
+ resetStage();phase='ending';mood('talk wave');prop('👋');remote.offer('До встречи!');
+ speak(D.social[done?'done':'bye'][2],finishCall);
+}
+function answerAction(a){
+ if(!turn||!['talk','wait','joy','hint','aside','demo'].includes(phase))return;
+ if(a==='no')return stopStory();
+ if(a==='bye'||a==='done')return goodbye(a==='done');
+ if(a==='undo')return undo();
+ if(a==='replay'){context();settings.volume=true;save();ask();return}
+ if(a==='demo')return demo();
+ if(phase==='hint'&&(a.startsWith('pick')||Object.hasOwn(D.social,a))){hush();phase='wait'}
+ if(phase!=='wait')return;
+ if(a==='confirmWord'&&confirmation){const accepted=confirmation;confirmation='';answerAction(accepted);return}
+ if(a==='retry'){resetAnswer();reveal();guide();if(enabled)listen();return}
+ if(a==='hello'&&turn.word==='Привет'&&!paused)a='pick0';
+ if(Object.hasOwn(D.social,a)){
+  const v=D.social[a];
+  const leaf=a==='oh'&&!teaching&&who.id===1&&idx===1&&!paused;
+  aside(leaf?D.leaf:v[2],leaf?'🍃':v[0],a==='hello'?'wave':'');return;
+ }
+ if(!/^pick[01]$/.test(a))return;
+ const option=inputMenu()[+a[4]];if(!option)return;
+ if(paused){
+  if(a==='pick1')return goodbye();
+  remember();paused=false;repairUsed=false;ask();return;
+ }
+ if(option.to==='pause')return stopStory();
+ if(option.to==='end')return goodbye(true);
+ remember();repairUsed=false;resetStage();phase='joy';
+ if(option.keep)lastItem=option.item;
+ const effect=option.act==='again'?lastAction:option.act;
+ if(['hug','sing'].includes(effect))lastAction=effect;
+ const guest=effect==='friend'?who.demo.guest:who.id;
+ selectActor(guest);mood(effect==='freeze'?'talk':'joy '+effect);
+ const item=object(option.item);
+ prop(effect==='sing'?'🎵':effect==='hug'?'🧸':effect==='wave'?'👋':!option.keep&&['give','take'].includes(effect)?object(turn.item):item,effect);
+ if(effect==='hide'&&who.id===1)$('.caller').classList.add('duck');
+ speak(effect==='sing'||effect==='hug'?who.turns[2].options[effect==='sing'?1:0].reply:option.reply,()=>{
+  after(630,()=>{idx=option.to;ask()});
+ },option.act==='again'?null:option.key,guest);
+}
+function demo(){
+ if(!turn||paused||teaching)return;
+ resetStage();phase='demo';const {guest,lines,item}=who.demo;
+ $('.stage').classList.add('duet');prop(item);
+ let n=0;
+ function next(){
+  if(n===lines.length){ask();return}
+  const other=n%2?who.id:guest;
+  selectActor(n%2?guest:who.id);mood('talk');
+  $('.partner').innerHTML=art.portrait(other);
+  $('.stage').classList.toggle('swap',n%2===1);
+  $('#guide').textContent='Показываем вдвоём';
+  speak(lines[n++],()=>after(440,next),null,actor);
+ }
+ next();
+}
+
 function db(){
  if(!cacheDB)cacheDB=new Promise((resolve,reject)=>{
  const q=indexedDB.open('nicole-local-call-clips',1);
@@ -185,31 +419,47 @@ async function media(key,value){
   tx.oncomplete=()=>resolve(req.result);tx.onabort=tx.onerror=()=>reject(tx.error);
  });
 }
-function speak(line,done,key){
+function speak(line,done,key,speaker=who.id){
+ reading=true;
  const token=seq;
  $('#phrase').textContent=line;
  const duration=Math.max(1450,line.length*94);
  let settled=false;
  function finish(){
-  if(settled||seq!==token)return;settled=true;
+  if(settled||seq!==token)return;settled=true;reading=false;
   if(voice){voice.onend=voice.onerror=null;voice=null}
   if(playing){playing.onended=playing.onerror=null;playing.pause();playing.hidden=true;playing=null;$('.portrait').style.visibility=''}
   done();
  }
  function builtIn(){
   if(token!==seq||settled)return;
-  if(!synth||!settings.volume){$('#guide').textContent='Прочитайте реплику вместе';after(duration,finish);return}
+  if(!settings.volume){$('#guide').textContent='Звук выключен';after(duration,finish);return}
+  if(!recorded)return systemVoice();
+  const guide=$('#guide'),previous=guide.textContent;
+  guide.textContent='Загружаю голос…';
+  recorded.play(context(),speaker,line,settings.pace,()=>{guide.textContent=previous},finish,systemVoice);
+ }
+ function systemVoice(){
+  if(token!==seq||settled)return;
+  $('#guide').textContent='Системный голос';
+  function noSound(){
+   if(token!==seq||settled)return;
+   $('#guide').textContent='Нет звука. Нажмите «Повторить»';
+   notify('Запись недоступна. Проверьте интернет и нажмите круглую стрелку.');
+   after(duration,finish);
+  }
+  if(!synth){noSound();return}
   try{
    const u=new SpeechSynthesisUtterance(line);voice=u;u.lang='ru-RU';u.pitch=who.pitch;u.rate=.86*settings.pace;
    const choices=synth.getVoices().filter(x=>/^ru(-|_|$)/i.test(x.lang)&&x.localService!==false);
    if(choices.length)u.voice=choices[who.id%choices.length];
    u.onend=finish;
-   u.onerror=()=>{if(seq===token){$('#guide').textContent='Прочитайте реплику вместе';after(duration,finish)}};
+   u.onerror=noSound;
    synth.speak(u);
-   after(duration+4400,()=>{if(!settled){u.onend=u.onerror=null;synth.cancel();finish()}});
-  }catch{after(duration,finish)}
+   after(duration+4400,()=>{if(!settled){u.onend=u.onerror=null;synth.cancel();noSound()}});
+  }catch{noSound()}
  }
- if(who.id<8||!key||!settings.volume){builtIn();return}
+ if(!key||!settings.volume){builtIn();return}
  media(key).then(blob=>{
   if(token!==seq)return;
   if(!blob){builtIn();return}
@@ -217,93 +467,65 @@ function speak(line,done,key){
   function fallback(){
    if(playing!==v||token!==seq||settled)return;playing=null;v.onerror=v.onended=null;v.hidden=true;$('.portrait').style.visibility='';builtIn();
   }
-  v.onended=finish;v.onerror=fallback;v.hidden=false;$('.portrait').style.visibility='hidden';
+  v.onended=finish;v.onerror=fallback;v.hidden=!blob.type.startsWith('video/');$('.portrait').style.visibility=v.hidden?'':'hidden';
   v.play().catch(fallback);after(22000,()=>{if(playing===v)finish()});
  }).catch(builtIn);
-}
-function sceneTurn(original){
- const t={...original};
- if(!lastItem)return t;
- if((who.id===0&&[3,4].includes(idx))||(who.id===3&&idx>=2&&idx<=4)||(who.id===6&&[2,3,4].includes(idx))||(who.id===8&&[3,4].includes(idx))||(who.id===2&&idx===3)){
-   t.item=lastItem;
-   if(t.options)t.options=[[lastItem,...t.options[0].slice(1,3),lastItem],t.options[1]];
- }
- if(who.id===0&&lastItem==='🫧'&&idx===3){t.line='Теперь ты! Дуем вместе?';t.word='Давай';t.reply='Как много пузырей!'}
- if(who.id===6&&idx===2)t.line='Ой! Куда она делась?';
- return t;
-}
-function ask(){
- hush();phase='talk';turn=sceneTurn(who.turns[idx]);
- mood('talk'+(idx===0||idx===who.turns.length-1?' wave':''));
- $('.pick').innerHTML='';$('#guide').textContent=who.title;
- prop(turn.item,who.id===6&&idx===2?'hide':'');
- speak(turn.line,wait,turn.key);
-}
-function guide(){
- const model=settings.level===1?'«'+extended(turn.word)+'»':'«'+turn.word+'»';
- $('#guide').textContent=choiceReady?'Покажи свой выбор':turn.options?'Выбери картинку':voiceStream?'Слушаю…  '+model:'Можно ответить и коснуться кнопки';
-}
-function extended(w){
- return ({'Привет':'Привет, '+['Ась','Червячок','Му','Клео','Аф','Пи','Сова','птичка','папа','мама'][who.id]+'!','Дай':'Дай мне','На':'На, держи','Ещё':'Давай ещё','Пока':'Пока-пока','Мне':'Дай мне','Я':'Я тоже','Помоги':'Помоги мне','Иди':'Иди сюда','Туда':'Пойдём туда','Можно?':'Можно с вами?','Тут':'Я тут','Где?':'Где она?','Смотри':'Смотри, я!','Обними':'Обними меня','Давай':'Давай играть'})[w]||w
-}
-function wait(){
- phase='wait';$('.caller .portrait').classList.remove('peeking');mood('wait');guide();
- $('.pick').innerHTML=turn.options?turn.options.map(([sym,label],n)=>'<button data-do="pick'+n+'"><span>'+sym+'</span>'+label+'</button>').join(''):
- '<button data-do="respond"><span>'+turn.item+'</span>'+(settings.level?extended(turn.word):turn.word)+'</button>';
- listen();
- after(5000,()=>{if(phase==='wait'&&!choiceReady)mood('listen')});
- after(10000,()=>{
-  if(phase!=='wait'||choiceReady)return;
-  cancelAnimationFrame(frame);$('#mic').classList.remove('hearing');
-  $('#guide').textContent='Можно показать или ответить вместе';
-  if(turn.options){listen();return}
-  const original=turn.line;
-  mood('talk');speak(settings.level?extended(turn.word):turn.word,()=>{
-    mood('listen');$('#phrase').textContent=original;listen()
-  });
- });
-}
-function respond(n){
- if(phase!=='wait'||(turn.options&&!turn.options[n]))return;
- const opt=turn.options?.[n];
- hush();phase='joy';mood('joy');$('.pick').innerHTML='';$('#guide').textContent='♡';
- if(opt&&!opt[4])lastItem=opt[3];
- const iconItem=opt?.[3]||turn.item;
- prop(iconItem,'fly');
- const end=opt?.[4]==='end';const reply=opt?.[2]||turn.reply;
- speak(reply,()=>after(590,()=>{if(end||++idx>=who.turns.length)finishCall();else ask()}),turn.key+'r'+(opt?n:''));
 }
 function finishCall(){
  leave();phase='end';tone('bye');settings.counts[who.id]=(settings.counts[who.id]||0)+1;save();
  shell('result',caller()+'<div class="panel"><h2>До встречи, Николь!</h2><p>'+who.tip+'</p><div class="pick">'+btn('home','К друзьям','back','',true)+btn('start','Ещё раз','repeat','',true)+'</div></div>');mood('wave');
 }
-const vocab=['Привет','Hi','Пока','Я','На','Дай','Мне','Ещё','Всё','Можно?','Тоже','Хочу','Играть','Давай','Стой','Иди','Тут','Там','Где?','Смотри','Помоги','Мама','Папа','Обними','Больно','Да','Нет'];
+const vocab=['Дай','На','Ещё','Всё','Я','Привет','Hi','Hallo','Пока','Tschüss','Goodbye','Nein','Чао','Ой','Мне','Можно?','Тоже','Хочу','Играть','Давай','Стой','Иди','Тут','Там','Где?','Смотри','Помоги','Мама','Папа','Обними','Больно','Да','Нет'];
 const options=(arr,n)=>arr.map(([val,label])=>'<option value="'+val+'" '+(String(val)===String(n)?'selected':'')+'>'+label+'</option>').join('');
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const words=()=>[...new Set([...vocab,...W.targets,...Object.keys(settings.words)])];
+const dateStr=t=>new Date(t).toLocaleDateString('ru-RU',{day:'2-digit',month:'short',year:'numeric'});
 function parents(){
  leave();phase='parent';
  const clips=[];
- all.slice(8).forEach(a=>a.turns.forEach(t=>{
+ all.forEach(a=>a.turns.forEach(t=>{
   clips.push([t.key,a.name+' · '+t.line]);
-  if(!t.options)clips.push([t.key+'r',a.name+' · '+t.reply]);
-  else t.options.forEach((o,n)=>clips.push([t.key+'r'+n,a.name+' · '+o[2]]));
+  t.options.forEach(o=>{if(!['friend','again'].includes(o.act)&&Number.isInteger(o.to))clips.push([o.key,a.name+' · '+o.reply])});
  }));
- show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям</b></nav>'+
- '<h2>Разговор по очереди</h2><section><p>Сядьте так, чтобы Николь видела ваше лицо. После реплики дайте ей время. Подойдёт и взгляд, и жест, и слог. Подхватите её ответ и добавьте одно слово.</p>'+
- '<p>Включите микрофон на экране звонка, если хотите продолжать голосом. Игра замечает звук, включая чужие голоса и шум. Она не оценивает произношение. На развилке выберите картинку. В остальных паузах можно нажать на слово.</p>'+
- '<p>Звонки игровые. Камера показывает только своё отражение. Игра не записывает поток камеры и микрофона. Для озвучки используется русский голос устройства, если он доступен.</p>'+
- '<label class="split">Микрофон в начале звонка<select id="auto">'+options([[0,'Выключен'],[1,'Включать с разрешения']],+settings.auto)+'</select></label>'+
- '<label class="split">Темп голоса<select id="pace">'+options([[.83,'Медленнее'],[1,'Обычный'],[1.12,'Быстрее']],settings.pace)+'</select></label>'+
- '<label class="split">Подсказки<select id="level">'+options([[0,'Слова'],[1,'Короткие фразы']],settings.level)+'</select></label></section>'+
- '<h2>Видео мамы и папы</h2><section><p>Выберите фразу. Снимите или добавьте короткое видео до 20 секунд. При следующем звонке оно заменит эту реплику. Для остальных останется озвученный аватар.</p><p>Видео хранятся в этом браузере на этом устройстве. Оставьте себе оригиналы. При очистке данных сайта записи могут исчезнуть.</p>'+
- '<select id="clip" aria-label="Реплика">'+options(clips,clips[0][0])+'</select><p id="clipMsg"></p><video id="preview" playsinline controls hidden></video><div class="row"><label class="input">'+icon('video')+'Добавить видео<input type="file" accept="video/*" id="upload"></label>'+btn('deleteClip','Удалить эту запись')+'</div></section>'+
- '<h2>Словарь Николь</h2><section><p>Отмечайте сами, как Николь использует слово в жизни. Выбор картинки и реакция микрофона не меняют отметки.</p><div id="recent"></div>'+
- vocab.map((w,n)=>'<label class="split">'+w+'<select data-word="'+n+'">'+options([[0,'Нет отметки'],[1,'Понимает'],[2,'Повторяет'],[3,'Говорит сама']],settings.words[w]?.level||0)+'</select></label>').join('')+'</section></div>');
- recent();previewClip();
+ clips.sort((a,b)=>Number(!a[1].startsWith('Папа')&&!a[1].startsWith('Мама'))-Number(!b[1].startsWith('Папа')&&!b[1].startsWith('Мама')));
+ show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям · 7.1</b></nav>'+
+ '<h2>Дай · На · Ещё · Всё · Я</h2><section><p>Попробуйте один звонок, потом повторите игру с настоящей игрушкой. Сядьте лицом друг к другу. Подхватите жест или слог и добавьте одно слово. Не требуйте повторить. Остановитесь, если Николь устала.</p><p>Ладошка останавливает игру. Кнопка «Картинки» открывает картинки сразу. Кнопка «Вместе» показывает диалог двух друзей. В пульте можно выбрать и неожиданный ответ. При шуме лучше отвечать касанием. У воды отложите экран.</p>'+
+ '<label class="split">Подсказки<select id="level">'+options([[0,'Слова'],[1,'Короткие фразы']],settings.level)+'</select></label>'+
+ '<label class="split">Картинки<select id="instant">'+options([[0,'После паузы'],[1,'Сразу']],+settings.instant)+'</select></label>'+
+ '<label class="split">Подсказка голосом после паузы<select id="hints">'+options([[1,'Да, без микрофона'],[0,'Только вручную']],+settings.hints)+'</select></label>'+
+ '<label class="split">Темп голоса<select id="pace">'+options([[.88,'Медленнее'],[1,'Обычный'],[1.1,'Быстрее']],settings.pace)+'</select></label></section>'+
+ '<h2>Как услышать ответ</h2><section><p>Нажмите микрофон в звонке. Браузер может передавать звук своей службе распознавания. Сама игра не сохраняет голос и расшифровки. Микрофон слушает одну фразу после реплики, пока подсвечен. Для новой попытки нажмите его снова. Чтобы выключить, нажмите во время прослушивания.</p>'+
+ '<p>Проверяем целую фразу на выбранном языке. Знакомые варианты «Hallo», «Hi», «nein», «Tschüss», «goodbye», «чао» и русские слова учитываются, если браузер их разобрал. Он может ошибиться или услышать другого человека. На один ход выбирается один язык распознавания. Ответы героев всегда по-русски.</p>'+
+ '<p>'+(recognizer?'Распознавание можно попробовать на этом устройстве.':'Браузер не поддерживает распознавание. Доступны картинки и пульт.')+'</p>'+
+ '<label class="split">Язык микрофона<select id="lang">'+options([['de-DE','Немецкий'],['ru-RU','Русский'],['en-US','Английский']],settings.lang)+'</select></label>'+
+ '<label class="split">Проверять услышанное касанием<select id="verify">'+options([[0,'Если ответ неуверенный'],[1,'Всегда']],+settings.verify)+'</select></label>'+
+ '<label class="split">Микрофон в новых звонках<select id="voiceStart">'+options([[0,'Включать вручную'],[1,'После согласия в этой вкладке']],+settings.voiceStart)+'</select></label>'+
+ '<p>Если браузер постоянно слышит одно и то же приближение, добавьте его здесь. Знакомые слова имеют приоритет. Варианты хранятся только в этом браузере.</p><div class="row"><input id="form" placeholder="Как услышал iPad" maxlength="32" aria-label="Вариант слова"><select id="target" aria-label="Значение">'+options(W.targets.map(w=>[w,w]),'Дай')+'</select>'+btn('alias','Связать')+'</div><div id="aliases"></div></section>'+
+ remote.html()+
+ '<h2>Родной голос</h2><section><p>Выберите фразу героя и добавьте аудио или видео до 20 секунд. С аудио останется нарисованный герой. Для мамы и папы можно записать своё видео. Записи хранятся в этом браузере. Сохраните оригиналы отдельно.</p>'+
+ '<select id="clip" aria-label="Реплика">'+options(clips,clips[0][0])+'</select><p id="clipMsg"></p><video id="preview" playsinline controls hidden></video><div class="row"><label class="input">'+icon('video')+'Добавить запись<input type="file" accept="video/*,audio/*" id="upload"></label>'+btn('deleteClip','Удалить эту запись')+'</div></section>'+
+ '<h2>Словарь Николь</h2><section><p>Отметки ставит взрослый. Слова и приближения на разных языках можно добавлять отдельно. Отмечайте, когда Николь сама употребила слово с другим человеком вне игры. Дата первой отметки каждого уровня сохраняется.</p><div id="recent"></div><div class="row"><input id="newWord" maxlength="40" placeholder="Новое слово или фраза" aria-label="Новое слово">'+btn('addWord','Добавить')+'</div><div id="dictionary"></div></section></div>');
+ dictionary();previewClip();
 }
-function recent(){
- const week=Object.entries(settings.words).filter(([w,d])=>d.level===3&&Date.now()-d.at<7*86400000).map(([w])=>w);
- $('#recent').textContent='Отмечены за неделю как самостоятельные слова — '+(week.join(', ')||'пока нет');
+function dictionary(){
+ $('#aliases').innerHTML=settings.aliases.map((a,i)=>'<div class="split">'+esc(a.form)+' → '+esc(a.target)+btn('delAlias'+i,'Убрать')+'</div>').join('');
+ $('#dictionary').innerHTML=words().map((w,n)=>{
+  const d=settings.words[w],when=d?.first?.[d.level]||d?.at;
+  return '<label class="split"><span>'+esc(w)+(when&&d.level?'<br><small>'+dateStr(when)+'</small>':'')+'</span><select data-word="'+n+'">'+options([[0,'Нет отметки'],[1,'Понимает'],[2,'С подсказкой'],[3,'Говорит сама'],[4,'Сама вне игры']],d?.level||0)+'</select></label>'
+ }).join('');
+ const week=Object.entries(settings.words).filter(([w,d])=>d.level>=3&&Date.now()-(d.first?.[d.level]||d.at)<7*86400000).map(([w,d])=>w+(d.level===4?' (вне игры)':''));
+ $('#recent').textContent='Впервые за неделю на самостоятельном уровне — '+(week.join(', ')||'пока нет');
 }
+function addWord(alias){
+ const el=$(alias?'#form':'#newWord'),form=el.value.trim();
+ if(!W.norm(form)||['__proto__','constructor','prototype'].includes(form))return;
+ if(alias){
+  if(settings.aliases.some(a=>W.norm(a.form)===W.norm(form))){notify('Такой вариант уже есть.');return}
+  settings.aliases.push({form,target:$('#target').value});
+ }else if(!Object.hasOwn(settings.words,form))settings.words[form]={level:0};
+ el.value='';save();dictionary();
+}
+
 async function previewClip(){
  const key=$('#clip').value,v=$('#preview');
  if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;
@@ -311,7 +533,7 @@ async function previewClip(){
  try{
   const blob=await media(key);
   if(phase!=='parent'||$('#clip').value!==key)return;
-  $('#clipMsg').textContent=blob?'Видео на устройстве':'Сейчас говорит аватар';
+  $('#clipMsg').textContent=blob?'Запись на устройстве':'Сейчас говорит аватар';
   if(blob){v.src=previewUrl=URL.createObjectURL(blob);v.hidden=false;$('[data-do="deleteClip"]').hidden=false}
  }catch{notify('Хранилище видео недоступно. Аватары будут работать.')}
 }
@@ -319,30 +541,36 @@ async function importClip(f){
  if(!f)return;
  const key=$('#clip').value,url=URL.createObjectURL(f),v=document.createElement('video');
  try{
-  if(f.size>45*1024*1024||!f.type.startsWith('video/'))throw Error();
+  if(f.size>45*1024*1024||!/^(audio|video)\//.test(f.type))throw Error();
   await new Promise((ok,fail)=>{v.onloadedmetadata=ok;v.onerror=fail;v.preload='metadata';v.src=url;setTimeout(fail,10000)});
-  if(!v.videoWidth||!isFinite(v.duration)||v.duration>20)throw Error();
+  if((!v.videoWidth&&!f.type.startsWith('audio/'))||!isFinite(v.duration)||v.duration>20)throw Error();
   const existing=await media(key);
   if(phase!=='parent'||$('#clip').value!==key)return;
   if(existing&&!confirm('Заменить видео этой реплики?'))return;
   await media(key,f);
   if(phase==='parent'){notify('Сохранено на устройстве');previewClip()}
- }catch{notify('Не удалось сохранить видео. Проверьте формат, место и длину до 20 секунд, максимум 45 МБ.')}
+ }catch{notify('Не удалось сохранить запись. Проверьте формат, место и длину до 20 секунд, максимум 45 МБ.')}
  finally{URL.revokeObjectURL(url)}
 }
 app.addEventListener('change',ev=>{
  const el=ev.target;
  if(el.id==='clip')return previewClip();
  if(el.id==='upload'){importClip(el.files[0]);el.value='';return}
- if(el.id==='auto')settings.auto=!!Number(el.value);
- if(el.id==='pace')settings.pace=Number(el.value);
- if(el.id==='level')settings.level=Number(el.value);
- if(el.dataset.word!==undefined){settings.words[vocab[+el.dataset.word]]={level:+el.value,at:Date.now()};recent()}
+ if(['instant','hints','verify','voiceStart'].includes(el.id))settings[el.id]=!!Number(el.value);
+ if(el.id==='lang')settings.lang=el.value;
+ if(el.id==='pace'||el.id==='level')settings[el.id]=Number(el.value);
+ if(el.dataset.word!==undefined){
+  const k=words()[+el.dataset.word],old=settings.words[k]||{},first=old.first||{},level=+el.value;
+  if(old.level&&old.at)first[old.level]??=old.at;
+  if(level)first[level]??=Date.now();
+  settings.words[k]={level,first,at:Date.now()};dictionary();
+ }
  save()
 });
 app.addEventListener('click',async ev=>{
  const a=ev.target.closest('[data-do]')?.dataset.do;if(!a)return;
  if(a==='home'||a==='end'){home();if(a==='end')tone('bye')}
+ else if(a==='check')checkSound();
  else if(a==='parent')parents();
  else if(a==='incoming'){
   let next=all.filter(x=>x.id!==prev);
@@ -352,20 +580,30 @@ app.addEventListener('click',async ev=>{
  }
  else if(a.startsWith('dial'))ring(+a.slice(4),false);
  else if(a==='start')start();
- else if(a==='audio'){settings.volume=!settings.volume;save();updateTools();ask()}
- else if(a==='mic')openMic();
+ else if(a==='audio'){context();settings.volume=!settings.volume;save();ask()}
+ else if(a==='mic')toggleMic();
  else if(a==='cam')openCamera();
- else if(a==='replay'){context();ask()}
- else if(a==='respond')respond();
- else if(a.startsWith('pick'))respond(+a.slice(4));
- else if(a==='deleteClip'&&confirm('Удалить видео выбранной реплики с этого устройства?')){
-  try{await media($('#clip').value,null);previewClip()}catch{notify('Не удалось удалить запись.')}
+ else if(a==='show'){if(phase==='hint')ask(true);if(phase==='wait'){reveal();guide()}}
+ else if(a==='model')model();
+ else if(a.startsWith('hear'))model(+a.slice(4));
+ else if(a==='tray'&&phase==='wait'){
+  openTray=!openTray;if(openTray){closeMic();recMessage='';updateTools()}drawAnswers();guide();
  }
+ else if(a==='teach'&&who.id===0){
+  remember();teaching=!teaching;idx=0;paused=false;lastItem=null;ask()
+ }
+ else if(a==='alias'||a==='addWord')addWord(a==='alias');
+ else if(a.startsWith('delAlias')){settings.aliases.splice(+a.slice(8),1);save();dictionary()}
+ else if(a.startsWith('pair'))remote.action(a,answerAction);
+ else if(a==='deleteClip'){
+  if(confirm('Удалить эту запись с устройства?'))try{await media($('#clip').value,null);previewClip()}catch{notify('Не удалось удалить запись.')}
+ }
+ else answerAction(a.replace(/^act-/,''));
 });
 window.addEventListener('keydown',e=>{if(e.key==='Escape')home()});
-function suspend(){if(phase!=='home')home();if(ctx?.state==='running')ctx.suspend().catch(()=>{})}
+function suspend(){if(phase!=='home'&&phase!=='parent')home();else hush();if(ctx?.state==='running')ctx.suspend().catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase!=='parent')suspend()});
-window.addEventListener('pagehide',suspend);
+window.addEventListener('pagehide',()=>{remote.close();suspend()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
 home();
 })();

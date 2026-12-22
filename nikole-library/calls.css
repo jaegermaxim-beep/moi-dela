@@ -75,6 +75,11 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 .parent video{display:block;width:100%;max-height:235px;border-radius:20px;margin-top:10px}
 .parent select{max-width:100%}.input{position:relative;overflow:hidden}.input input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;font-size:16px}
 #status{position:fixed;z-index:5;top:max(78px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#423355f5;color:white;border-radius:18px;width:max-content;max-width:90vw;padding:13px 17px;pointer-events:none;text-align:center}#status:empty{display:none}
+.voiceButtons{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px}
+.testVoice{background:#f1e6f8;color:#63488a;border-radius:40px;padding:14px 19px;min-height:54px}
+.tool.silenced{width:auto;min-width:48px;padding:6px 13px;color:#a32444;font-size:15px}
+@media(max-width:910px){.lead{flex-wrap:wrap;gap:18px}.voiceButtons{justify-content:flex-start}.testVoice{min-height:46px;padding:10px 14px}}
+@media(max-width:550px){.voiceButtons{display:grid;width:100%;grid-template-columns:1fr 1fr;gap:8px}.voiceButtons button{font-size:14px;min-height:54px;line-height:1.18;padding:7px 9px;gap:4px}.voiceButtons svg{width:20px}.tool.silenced{font-size:12px;max-width:104px}.top .row{gap:5px}}
 @media(max-width:880px) and (orientation:portrait){.friends{grid-template-columns:repeat(3,1fr)}.frame{height:min(26vw,22vh)}}
 @media(max-width:620px){
  .directory,.parent{padding-left:13px;padding-right:13px}.lead{align-items:start;flex-direction:column;gap:14px}.lead p{margin-top:4px}.primary{padding:12px 18px;font-size:16px}.friends{grid-template-columns:repeat(2,1fr)}.frame{height:43vw}.friend b{font-size:17px;padding:11px 1px}.dial{width:32px;height:32px;right:5px;bottom:5px}
@@ -90,3 +95,65 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 .flying{animation:flying 1.85s ease-in-out}
 @keyframes flying{35%{transform:translate(-13%,-8%) rotate(-10deg) scale(.82)}70%{transform:translate(10%,-5%) rotate(11deg) scale(.96)}}
 @media(prefers-reduced-motion:reduce){.listen .paw,.wait .headArt,.listen .headArt{transform:none}}
+/* Keep animated characters below the controls even when they jump. */
+.caller,.land{pointer-events:none}
+.actions,.top,.ringlabel,.panel{position:relative;z-index:1}
+.ring .caller{overflow:hidden;clip-path:ellipse(50% 60% at 50% 40%)}
+.ring .caller .portrait{height:96%;bottom:-1%}
+.ring .actions{position:relative;padding:10px 24px;border-radius:45px;background:#1c435f5c;margin:8px 0 0}
+@media(max-height:510px) and (orientation:landscape){.ring .actions{padding:9px 12px;margin:0;gap:32px}.ring .round{height:65px;width:65px}}
+
+/* Conversation cards. The entire illustration is the answer. The speaker
+   is a separate tap target with no side effects on the story. */
+.conversation{padding-block: max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-bottom));gap:5px}
+.conversation .caller{min-height:145px;max-width:calc(100vw - 32px)}
+.conversation .panel{width:min(760px,100%);padding:12px 16px;border-radius:28px}
+.conversation .pick{flex-wrap:nowrap;gap:clamp(8px,2vw,20px)}
+.choice{position:relative;flex:1;max-width:344px;min-width:0;--tint:#eee7fb;--edge:#d3c1ef;--accent:#60458e}
+.choice.yes,.choice.more{--tint:#dbf7e9;--edge:#91dbc1;--accent:#095e4b}
+.choice.no,.choice.done,.choice.bye{--tint:#ffe7dd;--edge:#f6b9a6;--accent:#973f3b}
+.choice .tile{width:100%;min-width:0;display:flex;flex-direction:column;gap:3px;background:var(--tint);color:var(--accent);padding:6px 0 7px;border:3px solid var(--edge);box-shadow:0 3px var(--edge);font-size:clamp(18px,2.6vw,25px);line-height:1.1;transition:.22s}
+.choice .tile span{display:grid;place-items:center;position:relative;width:100%;height:clamp(86px,14dvh,148px);font-size:clamp(66px,min(10vw,12dvh),116px);line-height:1}
+.choice .tile .portrait{position:absolute;height:103%;width:70%;top:-4%;left:11%}
+.tile em{position:absolute;right:15%;bottom:0;font:normal .55em system-ui}
+.choice .hear{min-width:0;min-height:0;width:48px;height:48px;border-radius:50%;padding:0;background:#fff;color:var(--accent);position:absolute;right:8px;top:8px;z-index:2}
+.choice .tile.voiceCue{outline:5px solid #e49d23;transform:scale(1.025)}
+.yes .headArt,.nod .headArt{animation:nod 1.6s ease-in-out infinite}
+.no .headArt,.shake .headArt{animation:shake 1.8s ease-in-out infinite}
+@keyframes nod{0%,60%,100%{transform:none}16%,48%{transform:translateY(14px) scaleY(.86)}32%{transform:translateY(-4px)}}
+@keyframes shake{0%,70%,100%{transform:none}17%,52%{transform:translateX(-15px) rotate(-9deg)}35%{transform:translateX(15px) rotate(9deg)}}
+.choice.more b{font-size:.69em}.choice.more span svg{position:absolute;inset:0;margin:auto;height:105%;width:auto;stroke-width:1.4;animation:again 3s ease-in-out infinite}
+@keyframes again{0%,20%{transform:rotate(0)}70%,100%{transform:rotate(-360deg)}}
+.pick .acceptWord span{font-size:55px}
+#answerTools{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;z-index:1}
+#answerTools button{padding:5px 12px;min-height:40px;font-size:14px;background:#fffc;box-shadow:none;gap:5px}
+#answerTools svg{width:18px;height:18px}
+.conversation .actions{margin:5px auto;gap:24px}.stopHand{font-size:30px;background:#ffeadc}
+#tray{position:absolute;top:75px;right:16px;z-index:4;width:min(420px,94%);border-radius:24px;box-shadow:0 12px 32px #49305638;background:#fffaf3;padding:12px;max-height:60dvh;overflow:auto}
+#tray button,#remotePad button{margin:4px;background:#efe6f9;font-size:17px}
+.parent input:not([type=file]),textarea{font:inherit;border:2px solid #ddd1eb;border-radius:14px;padding:10px;background:#fffcf7;max-width:100%}
+.parent textarea{display:block;width:100%;height:72px;margin:10px 0}.parent #pairState,#recent{display:block;margin:10px 0 16px;color:var(--plum);font-weight:750}
+.parent #dictionary span{overflow-wrap:anywhere}
+.sync .say,.sync .beak{animation:none;transform:scaleY(var(--jaw,.15));transition:transform .048s linear}
+.sync .say{opacity:var(--spoken,0)}.sync .smile{opacity:calc(1 - var(--spoken,0))}
+.prop>svg{width:1em;height:1em;display:block}
+.prop.give{animation:give 1.25s ease-in-out both}.prop.take{animation:give 1.18s ease-in-out reverse both}
+@keyframes give{0%{transform:translate(-45%,-32%) rotate(-48deg) scale(.68)}46%{transform:translate(-111%,-122%) rotate(15deg) scale(1.07)}100%{transform:translate(-144%,1%) rotate(86deg) scale(1.58)}}
+.prop.peek{animation:in .66s both}.prop.hide{animation:vanish .85s ease-in both}
+@keyframes vanish{100%{transform:translateY(58%) scale(.7);opacity:.36}}
+.hiddenProp{opacity:.65;animation:none;transform:translateY(33%) scale(.8)}
+.hiddenFriend .portrait,.duck .portrait{transform:translateY(55%) scale(.73);transition:transform .75s}
+.hiddenFriend,.duck{overflow:hidden}
+.walking .portrait,.run .portrait{animation:stride 1.8s ease-in-out infinite alternate}
+@keyframes stride{0%{transform:translateX(-18%) rotate(-4deg)}50%{transform:translateY(-4%)}100%{transform:translateX(18%) rotate(4deg)}}
+.prop.hug,.prop.sing{animation:sway 1s ease-in-out infinite alternate}
+@keyframes sway{to{transform:translate(-90%,-32%) rotate(24deg) scale(1.18)}}
+.duet .caller{width:48%;align-self:flex-start}.partner{display:none}
+.duet .partner{display:block;position:absolute;right:2%;top:17%;height:47%;width:45%;filter:saturate(.8);pointer-events:none}
+.duet.swap .partner{right:auto;left:2%}.duet.swap .caller{align-self:flex-end}
+.duet .caller .portrait{bottom:0}.duet .prop{font-size:clamp(46px,8vw,90px)}
+@media(max-height:725px){.conversation .caller{min-height:116px}.conversation .panel{padding:9px 13px}.conversation .pick:not(:empty){margin-top:8px}.conversation .actions .round{height:50px;width:50px}.conversation #guide{margin-top:3px}.conversation #phrase{font-size:23px}}
+@media(max-width:600px){.choice .tile span{height:82px;font-size:55px}.choice .hear{top:3px;right:3px;width:38px;height:38px}.choice .hear svg{width:21px}.choice .tile strong{font-size:16px}.choice .tile em{right:10%}.conversation .panel{padding-inline:8px}.conversation .tag{font-size:14px}.conversation .top .tool{width:40px;height:40px;min-height:40px}.conversation .actions{gap:18px}#answerTools button{padding:5px 8px;font-size:12px}#answerTools svg{display:none}}
+@media(max-height:510px) and (orientation:landscape){.conversation{grid-template-rows:auto 1fr auto auto}.conversation .caller{grid-row:2/5;min-height:0}#answerTools{grid-column:2}.conversation .pick .tile span{height:58px;font-size:46px}.choice .tile strong{font-size:14px}.choice .hear{height:35px;width:35px;top:3px;right:3px}.conversation .panel{padding:6px 10px}.conversation #phrase{font-size:18px}.conversation .actions{margin:0}#answerTools button{padding:2px 6px;font-size:12px;min-height:32px}#answerTools svg{display:none}.duet .partner{width:21%;right:56%}.duet.swap .caller{justify-self:end}}
+@media(prefers-reduced-motion:reduce){.sync .say,.sync .beak{transform:none}.sync .smile{opacity:1}.sync .say{opacity:0}}
+
