@@ -475,3 +475,14 @@ nav .badge{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weigh
 @keyframes high12{0%,100%{transform:none}12%,88%{transform:scale(1.07,.92)}46%{transform:translateY(-61px) rotate(9deg)}}
 @keyframes low12{0%,100%{transform:none}20%,80%{transform:scale(1.05,.94)}50%{transform:translateY(-21px)}}
 @media (prefers-reduced-motion:reduce){.listen12 i,.pondArt *{animation:none!important}}
+
+/* Keep the chosen picture visible while the child answers. */
+.listen12 .sample13{position:relative;display:grid;place-items:center;min-width:76px;width:min(34vw,176px);height:clamp(54px,11dvh,118px);font-size:clamp(35px,8dvh,85px);border-radius:20px;background:#f1eafb}
+.sample13 .pondArt{position:absolute;width:94%;height:90%}
+@media(max-height:500px){.listen12 .sample13{width:85px;height:53px}}
+
+/* The forest takes the entire stage. Pause and hang-up remain available. */
+#forest13{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;background:#9bdcc7}
+#forest13>svg{display:block;width:100%;height:100%}
+#forest13 .little11>ellipse{display:none}
+.stage.inForest .actions,.stage.inForest .top{z-index:3}

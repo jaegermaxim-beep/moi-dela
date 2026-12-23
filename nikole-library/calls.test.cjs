@@ -14,8 +14,11 @@ global.SpeechRecognition=class{start(){mic=this;this.onstart()}abort(){mic=null}
 const voices=Array.from({length:11},(_,i)=>({...require('./speech71/'+i+'.json'),...require('./speech80/'+i+'.json'),...require('./speech90/'+i+'.json')}));
 for(let i=0;i<3;i++){voices[50+i]=require('./duet10/'+i+'.json');voices[60+i]=require('./duet10/song'+i+'.json')}
 for(let i of [0,1,3])voices[70+i]=require('./pond11/'+i+'.json');
-for(let i=0;i<4;i++)voices[80+i]=require('./party12/'+i+'.json');
+for(let i=0;i<4;i++)voices[80+i]=require((i<2?'./party12/':'./party13/')+i+'.json');
 voices[22]=require('./music80.json');voices[23]=require('./music90.json');
+require('./call-forest.js');
+voices[94]=require('./forest13.json');
+NicoleForest.start=()=>{}; // actual SVG rendering covered by browser simulation
 let playTask;
 global.NicoleVoice={warm(){},stop(){clearTimeout(playTask)},play(ctx,id,line,pace,start,end){assert(voices[id][line]||voices[10][line],'missing audio '+id+' '+line);spoken.push([id,line]);start();playTask=setTimeout(end,90)}};
 for(let x of ['art','stories','words','plan','music','remote','play','duet','party','pond'])require('./call-'+x+'.js');
@@ -366,17 +369,18 @@ await respond('к цветам','finish');
 let from=spoken.length;
 await respond('ква-ква','garden');assert.equal(spoken.slice(from).filter(l=>l[1]==='Ква!').length,2);
 await pondCall(0);await pick();await respond('zwei','place');await pick(1);
-await pick(1);assert.equal(get().turn.step,'island');
+await respond('петь','island');
 async function pickEnd(i){await tap('pick'+i);await until(()=>get().phase==='end')}
 await pondCall(1);await respond('лягушка','jump');
 await respond('eine eine eine','jump');assert(get().turn.line.includes('Всего два'));
-from=spoken.length;await respond('да','plan');assert.equal(spoken.slice(from).filter(l=>l[1]==='Ква!').length,2);
+from=spoken.length;await respond('да','plan');assert.deepEqual(spoken.slice(from).filter(l=>l[0]===94),[[94,'jump0'],[94,'jump1']]);
 await respond('пузыри','bubble');await say('два',.4);assert.equal(get().confirmation,'pick1');assert.equal(get().turn.step,'bubble');
-from=spoken.length;await pick(0);assert.equal(spoken.slice(from).filter(l=>l[1]==='Буль!').length,1);
+from=spoken.length;await pick(0);assert.equal(get().turn.step,'bubble');assert.equal(spoken.at(-1)[1],'Один');
+await respond('один','foam');assert.equal(spoken.slice(from).filter(l=>l[1]==='Буль!').length,1);
 await respond('лопни','show');await pondCall(1);await respond('ква','jump');await respond('стоп','jump');assert(get().paused);
 await pick(0);await respond('один','plan');await respond('песенка','music');
-from=spoken.length;await respond('две','sound');assert.equal(spoken.slice(from).filter(l=>l[1].startsWith('Ля')).length,2);
-await pick(1);assert.equal(get().turn.step,'style');await pondCall(1);await say('споём');await waiting();assert(get().turn.song);await tap('home');
+from=spoken.length;await respond('две','sound');assert.deepEqual(spoken.slice(from).filter(l=>l[0]===94),[[94,'note0'],[94,'note1']]);
+await respond('танцевать','style');await pondCall(1);await say('споём');await waiting();assert(get().turn.song);await tap('home');
 console.log('Version 11. Pond prompts, actions, choice by gesture, repeats, DE, refusals, ambiguous counts and both song entries passed');
 
 const party=global.NicoleParty;
@@ -386,7 +390,7 @@ assert(!get().shown);await until(()=>!!mic);
 const question=get().turn.line;
 mic.onerror({error:'no-speech'});assert(!get().shown);assert.equal(get().turn.line,question);
 await until(()=>get().shown);assert.equal(get().turn.line,question);assert.equal(get().phase,'wait');
-await respond('праздник','treats');await respond('банан','basket');
+await respond('праздник','treats');await respond('арбуз','basket');
 assert(!get().shown);await respond('ми ми ми','basket');assert(!get().shown);
 await respond('один','extra');await respond('да','share');await respond('зайчику','beat');
 await respond('барабан','beats');from=spoken.length;await respond('два','players');
@@ -407,4 +411,51 @@ await respond('танцуй','style');await respond('топ','times');await resp
 await respond('ещё','show');await respond('спой','tune');await tap('home');
 console.log('Version 12. Voice-first wait, cow branches, frog ensemble, echo and child direction passed');
 
+await pondCall(2);await respond('праздник','treats');
+assert.equal(get().turn.line,'Арбуз или дыня?');
+await until(()=>get().shown);await pick(0);
+assert.equal(spoken.at(-1)[1],'Арбуз');assert.equal(get().turn.step,'treats');
+assert(!get().shown);await respond('дыню','basket');
+assert.equal(get().turn.line,'Сколько дынь? Одна или две?');
+assert.equal(get().interpret('два арбуза'),'');assert.equal(get().interpret('две лягушки'),'');
+await until(()=>get().shown);await pick(1);
+assert.equal(get().turn.step,'basket');assert.equal(spoken.at(-1)[1],'Две');
+await until(()=>get().shown);await pick(1);
+assert.equal(get().turn.step,'basket');assert.equal(spoken.at(-1)[1],'Две');
+await respond('две дыни','share');
+assert.equal(get().turn.line,'Кому дадим одну? Зайчику или лягушке?');
+await tap('home');await pondCall(2);await respond('праздник','treats');await respond('дыня','basket');
+await respond('одну дыню','extra');assert.equal(get().turn.line,'Есть ещё одна. Добавим?');
+await respond('нет','share');assert.equal(spoken.at(-2)[1],'Оставим одну.');
+await tap('home');await pondCall(2);await respond('праздник','treats');await respond('арбуз','basket');
+await until(()=>get().shown);await pick(1);assert.equal(spoken.at(-1)[1],'Два');assert.equal(get().turn.step,'basket');
+await say('два',.4);assert.equal(get().confirmation,'pick1');await pick(1);assert.equal(get().turn.step,'share');
+await respond('лягушке','beat');await respond('барабан','beats');
+await tap('act-pick1');await waiting();assert.equal(get().turn.step,'players');
+await respond('одна','show');await respond('танцевать','style');
+for(const w of ['кружится','кружит','кружиться','кружись'])assert.equal(get().interpret(w),'pick0');
+await respond('топать','times');await respond('два','afterDance');
+await respond('ля ля','afterDance');assert.equal(spoken.at(-1)[1],'Петь');await respond('петь','tune');
+await tap('home');await tap('duet2');await tap('start');await waiting();
+if(get().enabled)await tap('mic');
+await pick(0);await until(()=>get().shown);await pick(1);
+assert.equal(get().turn.step,'treats');await until(()=>get().shown);await pick(1);assert.equal(get().turn.step,'basket');
+get().settings.practiceWords=false;await pick(1);assert.equal(get().turn.step,'share');await tap('home');
+console.log('Version 13. Fruit, voice practice, repeat taps, gesture support and new movement words passed');
+
 })().catch(e=>{console.error(e,spoken.slice(-6));process.exitCode=1})
+{
+ const forestBank=require('./forest13.json'),used=new Set();
+ for(const [fx,variant,line,key] of [['jump',0,'Ква!','jump'],['hop',1,'Прыг!','jump'],['song',0,'Ми','mi'],['song',1,'Ля','la'],['music',0,'Ля','note'],['note',0,'Ля','note'],['dance',0,'Ух!','spin'],['dance',1,'Топ!','stamp']]){
+  for(let beat=1;beat<=2;beat++){
+   const spec=NicoleForest.select({fx,view:{step:'times',variant,players:2},beat,line});
+   assert.equal(spec.key,key+(beat-1));assert.equal(spec.reverse,beat===2);
+   assert.equal(spec.low,fx==='hop');assert.equal(spec.count,2);
+   assert.ok(forestBank[spec.key].length>20000);used.add(spec.key);
+  }
+ }
+ assert.equal(used.size,12);
+ assert.equal(NicoleForest.select({fx:'song',line:'Ля',view:{step:'echo'},beat:1}),null);
+ assert.equal(NicoleForest.select({line:'Одна или две?',view:{step:'players'}}),null);
+ console.log('Forest: 12 musical clips, directions, count, height and short echo');
+}
