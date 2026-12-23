@@ -65,6 +65,7 @@ function after(ms,fn){
  const s=seq;const timer=setTimeout(()=>{if(seq===s)fn()},ms);timers.push(timer);return timer;
 }
 function hush(){
+ window.NicoleForest?.stop();
  recorded?.stop();reading=false;
  seq++;timers.forEach(clearTimeout);timers=[];closeMic();
  activeTone.forEach(o=>{try{o.stop()}catch{}});activeTone=[];
@@ -104,8 +105,35 @@ function playPond(cues,done){
  const [cue,...rest]=cues,voice=Pond.speaker(who.id,cue.line);
  mood(voice===73||voice===83?'guestTalk':'talk');
  // Let the speaker and the animation start on the same beat, even on a cold download.
- speak(cue.line,()=>{if(rest.length)after(210,()=>playPond(rest,done));else done()},null,voice,
-  ()=>drawPond(cue.view,cue.fx,cue.beat));
+ const next=()=>{if(rest.length)after(210,()=>playPond(rest,done));else done()};
+ const forest=window.NicoleForest,spec=forest?.select(cue);
+ if(!spec){
+  forest?.stop();
+  return speak(cue.line,next,null,voice,()=>drawPond(cue.view,cue.fx,cue.beat));
+ }
+ const token=seq,pace=settings.pace;
+ reading=true;$('#phrase').textContent=cue.line;
+ let started=false,finished=false;
+ function begin(){
+  if(token!==seq||started||finished)return;
+  started=true;forest.start($('.stage'),spec,pace);
+ }
+ function finish(){
+  if(token!==seq||finished)return;
+  finished=true;reading=false;next();
+ }
+ function silent(){begin();after(spec.seconds*1000/pace,finish)}
+ if(!settings.volume)return silent();
+ // If the concert pack is unavailable, keep the short original voice as a fallback.
+ function fallback(){
+  if(token!==seq||finished)return;
+  if(started)return finish();
+  begin();let voiceDone=false,sceneDone=false;
+  speak(cue.line,()=>{voiceDone=true;if(sceneDone)finish()},null,voice);
+  after(spec.seconds*1000/pace,()=>{sceneDone=true;if(voiceDone)finish()});
+ }
+ if(!recorded)return fallback();
+ recorded.play(context(),94,spec.key,pace,begin,finish,fallback);
 }
 // Child taps are word models. Speech, explicit parent controls and the
 // remote still route directly to answerAction, without playing a model.
@@ -232,7 +260,7 @@ function prop(v,cls=''){
  actor.classList.toggle('flying',who.id===7&&phase==='joy'&&idx!==5);
 }
 function ring(i,incoming,goal=null,singing=false,play=''){
- startPlay=play;if(play==='duet'){recorded?.warm(50+i);recorded?.warm(60+i);if(i<2)recorded?.warm(70+i);recorded?.warm(73);recorded?.warm(80+i);recorded?.warm(83)}
+ startPlay=play;if(play==='duet'){recorded?.warm(94);recorded?.warm(50+i);recorded?.warm(60+i);if(i<2)recorded?.warm(70+i);recorded?.warm(73);recorded?.warm(80+i);recorded?.warm(83)}
  startSinging=singing;if(singing)recorded?.warm(22);
  startId=i;target=goal;
  leave();who=all[i];prev=i;phase='ring';context();recorded?.warm(i);

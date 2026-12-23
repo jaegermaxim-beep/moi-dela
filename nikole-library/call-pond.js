@@ -181,5 +181,5 @@ window.NicolePond=(()=>{
   }
   return svg('0 0 490 286',b);
  }
- return {initial,prompt,match,move,icon,scene,bank,speaker,help:frog.help};
+ return {friend,initial,prompt,match,move,icon,scene,bank,speaker,help:frog.help};
 })();

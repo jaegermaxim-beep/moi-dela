@@ -1,4 +1,4 @@
-name: Check fruit choices and voice turns on tablet and phone
+name: Verify full-screen frog performance
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -48,19 +48,18 @@ jobs:
            const hear=()=>wait("!!window.testListener9");
            const step=async(t,n)=>{await say(t);await hear();if(n)await snap(n)};
            const cards=()=>wait("!!document.querySelector('.tile')");
-           await tap('duet2');await tap('start');await tap('mic');await hear();
-           await step('праздник');await cards();await snap('fruit');
-           await tap('pick0');await hear();await snap('hint');
-           assert.equal(await page.locator('#phrase').textContent(),'Арбуз или дыня?');
-           await step('арбуз');await cards();await snap('water');
-           await tap('pick1');await hear();await snap('two');
-           await cards();await tap('pick1');await hear();await snap('repeat');
-           assert.equal(await page.locator('#phrase').textContent(),'Сколько арбузов? Один или два?');
-           await step('два арбуза','share');await tap('end');await tap('home');
-           await page.setViewportSize({width:390,height:780});await tap('duet2');await tap('start');await tap('mic');await hear();await step('праздник');
-           await cards();await snap('phone');await step('дыня');await cards();await snap('melon');
-           await tap('pick1');await hear();await snap('twoMelons');await step('одна','oneMelon');
-           await tap('end');await tap('home');await tap('parent');await snap('settings');
+           const forest=async()=>{await wait("!!document.querySelector('#forest13 svg')");assert.equal(await page.evaluate(()=>!!window.testListener9),false)};
+           await tap('duet1');await tap('start');await tap('mic');await hear();
+           await step('лягушка');await say('два');await forest();
+           await page.waitForTimeout(810);await snap('leap');await page.waitForTimeout(970);await snap('catch');await page.waitForTimeout(1230);await snap('happy');
+           await page.waitForTimeout(2300);await snap('return');await hear();await snap('after');
+           await step('песенка');await say('две');await forest();await page.waitForTimeout(880);await snap('sing');await hear();
+           await step('танцевать');await step('кружиться');await say('один');await forest();await page.waitForTimeout(1080);await snap('spin');await hear();
+           await step('петь');await step('ля');await say('два');await forest();await page.waitForTimeout(1220);await snap('la');await hear();await step('ля ля ля','echo');
+           await tap('end');await tap('home');
+           await page.setViewportSize({width:390,height:780});await tap('duet2');await tap('start');await tap('mic');await hear();await step('праздник');await step('дыня');await step('две');await step('лягушке');await step('барабан');await step('два');await step('две');await step('прыгать');await step('высоко');await say('два');await forest();
+           await page.waitForTimeout(800);await snap('pair');await page.waitForTimeout(1000);await snap('bugs');await tap('no');await ready();await snap('stop');
+           assert.equal(await page.locator('#forest13').count(),0);
            assert.equal(errors.length,0);
            console.log('browser ok')
            }catch(e){await snap('failure');throw e}finally{await browser.close()}

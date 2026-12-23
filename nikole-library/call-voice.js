@@ -6,7 +6,7 @@ window.NicoleVoice=(()=>{
  let run=0, source=null, player=null, timeout=0;
  function pack(id){
   if(!packs.has(id)){
-   const p=fetch(id>=80?(id>=82?'./party13/':'./party12/')+(id-80)+'.json':id>=70?'./pond11/'+(id-70)+'.json':id>=50?'./duet10/'+(id>=60?'song':'')+(id%10)+'.json':id===23?'./music90.json':id===22?'./music80.json':'./speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
+   const p=fetch(id===94?'./forest13.json':id>=80?(id>=82?'./party13/':'./party12/')+(id-80)+'.json':id>=70?'./pond11/'+(id-70)+'.json':id>=50?'./duet10/'+(id>=60?'song':'')+(id%10)+'.json':id===23?'./music90.json':id===22?'./music80.json':'./speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
     if(!r.ok)throw Error('voice pack unavailable');
     return r.json();
    }).catch(e=>{if(packs.get(id)===p)packs.delete(id);throw e});

@@ -77,7 +77,7 @@ window.NicoleParty=(()=>{
   if(t.step==='echo'){
    const note=d.variant?'ля':'ми',letters=w.replaceAll(' ','').replace(/mi/g,'ми').replace(/lya|la|ла/g,'ля');
    for(const sound of ['ми','ля'])for(let n=1;n<=3;n++)if(letters===sound.repeat(n)){
-    if(sound===note&&n===d.reps)return 'sang12';
+    if(sound===note&&(n===d.reps||n===3))return 'sang12';
     if(sound===note&&n<d.reps)return 'half12';
     return 'echo12'+(sound==='ми'?0:1)+n;
    }
