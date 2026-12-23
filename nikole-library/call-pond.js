@@ -61,7 +61,7 @@ window.NicolePond=(()=>{
   if(is(w,'стоп|stop|пауза|остановись'))return 'no';
   if(is(w,'пока|пока пока|все|до свидания|tschüss|tschuss|tschüß|чус|тшус|bye|goodbye'))return 'bye';
   const i=t.options.findIndex(o=>o.accept.includes(w));
-  if(i>=0)return 'pick'+i;
+  if(i>=0&&!(t.step==='basket'&&/лягуш|прыж|нотку|пузырь/.test(w)))return 'pick'+i;
   if(d.checking&&is(w,'да|ага|угу|ja|yes'))return 'pick1';
   if(d.checking&&is(w,no))return 'clearCount';
   if(is(w,no+'|не буду|хватит'))return 'no';
@@ -70,7 +70,7 @@ window.NicolePond=(()=>{
   if(t.number){
    const n=w.replace(/^(дай|хочу|давай|возьми|берем|прыгай|еще|мне) /,'');
    const j=amount.findIndex(list=>is(n,list));
-   if(j>=0)return 'pick'+j;
+   if(j>=0&&!(t.step==='basket'&&/лягуш|прыж|нотку|пузырь/.test(n)))return 'pick'+j;
    if(/^(eine|eins|ein|айне|одна|один|одну|1)( \1){1,2}$/.test(w)||/^(eine){2,3}$/.test(w))return 'clarifyCount';
   }
   if(is(w,animal))return 'croak';
@@ -145,8 +145,12 @@ window.NicolePond=(()=>{
   if(key==='guest')return svg('0 0 106 103',friend());
   if(key==='boat')return svg('-4 0 230 160',group(60,4,1,friend())+group(0,87,1,hull));
   if(key==='music')return svg('0 0 150 100',group(1,21,.75,note)+group(55,0,.9,note));
+  if(/^(watermelon|melon)[12]?$/.test(key)){
+   const count=Number(key.slice(-1))||1,fruit=party.fruitArt(key.replace(/[12]$/,''));
+   return svg('0 0 214 110',count===1?group(57,5,1,fruit):group(4,5,1,fruit)+group(110,5,1,fruit));
+  }
   if(party.extras(key))return party.extras(key);
-  const parts=/^(frog|pad|note|bubble|star|banana|melon|drum|bell)([12])$/.exec(key);
+  const parts=/^(frog|pad|note|bubble|star|drum|bell)([12])$/.exec(key);
   if(!parts)return key;
   const n=+parts[2];
   return svg('0 0 214 110',Array.from({length:n},(_,i)=>group(n===1?57:4+i*106,5,1,({frog:friend(i===1),pad,note,bubble})[parts[1]]||'<text x="50" y="79" text-anchor="middle" font-size="75">'+party.extras(parts[1])+'</text>')).join(''));

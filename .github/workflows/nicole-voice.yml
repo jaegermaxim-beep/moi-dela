@@ -1,4 +1,4 @@
-name: Record the watermelon and melon choices and action words
+name: Check fruit choices and voice turns on tablet and phone
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -8,64 +8,68 @@ permissions:
 jobs:
   clips:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Extract game script
+      - name: Browser simulation
         run: |
-          node <<'JS'
-          global.window=global;
-          require('./nikole-library/call-stories.js');
-          const output=[[],[],["Арбуз или дыня?","Дыня","Сколько дынь? Одна или две?","Одна дыня!","Две дыни в корзинке!","Есть ещё одна. Добавим?","Теперь две!","Оставим одну.","Кому дадим одну? Зайчику или лягушке?","Одна","Две","Хочешь две?","Я слушаю тебя."],["Петь","Танцевать","Прыгать","Кружиться","Топать","Кружиться или топать?","Танцевать или прыгать?","Петь или танцевать?","Петь или прыгать?","Давай вместе!"]];
-          require('fs').writeFileSync('lines.json',JSON.stringify(output));
+          npm install --ignore-scripts --no-save playwright-core@1.51.1
+          python -m http.server 8102 --bind 127.0.0.1 >/dev/null 2>&1 &
+          cat > browser.cjs <<'JS'
+          const {chromium}=require("playwright-core"),assert=require("node:assert/strict");
+          (async()=>{
+           const browser=await chromium.launch({channel:'chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+           const page=await browser.newPage({viewport:{width:1024,height:690}});
+           const root='http://localhost:8102/nikole-library/calls.html?v=1300';
+           const errors=[];
+           page.on('pageerror',e=>{console.log('page-error',e);errors.push(e)});
+           page.on('dialog',d=>d.accept());
+           await page.addInitScript(()=>{
+            window.SpeechRecognition=class{
+             start(){window.testListener9=this;this.onstart()}
+             abort(){window.testListener9=null}
+            }
+           });
+           await page.goto(root);
+           const tap=(a,p=page)=>p.locator('[data-do="'+a+'"]').click({timeout:7000});
+           const wait=async(s)=>page.waitForFunction(s,null,{timeout:14000});
+           const say=async(t,conf=.97)=>{
+            await wait('!!window.testListener9');
+            await page.evaluate(([transcript,confidence])=>{window.testListener9.onresult({results:[{isFinal:true,0:{transcript,confidence}}]})},[t,conf])
+           };
+           const snap=async(name)=>{
+            console.log('snap',name,await page.evaluate(()=>[document.body.scrollHeight,document.body.scrollWidth,document.querySelector('#phrase')?.textContent]));
+            require('fs').mkdirSync('screens',{recursive:true});await page.screenshot({path:'screens/'+name+'.png',fullPage:true})
+           };
+           try{
+           const ready=()=>wait("!document.querySelector('#answerTools').hidden");
+           const hear=()=>wait("!!window.testListener9");
+           const step=async(t,n)=>{await say(t);await hear();if(n)await snap(n)};
+           const cards=()=>wait("!!document.querySelector('.tile')");
+           await tap('duet2');await tap('start');await tap('mic');await hear();
+           await step('праздник');await cards();await snap('fruit');
+           await tap('pick0');await hear();await snap('hint');
+           assert.equal(await page.locator('#phrase').textContent(),'Арбуз или дыня?');
+           await step('арбуз');await cards();await snap('water');
+           await tap('pick1');await hear();await snap('two');
+           await cards();await tap('pick1');await hear();await snap('repeat');
+           assert.equal(await page.locator('#phrase').textContent(),'Сколько арбузов? Один или два?');
+           await step('два арбуза','share');await tap('end');await tap('home');
+           await page.setViewportSize({width:390,height:780});await tap('duet2');await tap('start');await tap('mic');await hear();await step('праздник');
+           await cards();await snap('phone');await step('дыня');await cards();await snap('melon');
+           await tap('pick1');await hear();await snap('twoMelons');await step('одна','oneMelon');
+           await tap('end');await tap('home');await tap('parent');await snap('settings');
+           assert.equal(errors.length,0);
+           console.log('browser ok')
+           }catch(e){await snap('failure');throw e}finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1})
           JS
-      - name: Synthesize fixed dialogue using Silero v5 voices
-        run: |
-          pip install --quiet 'torch==2.7.1' --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet 'lameenc==1.8.1' numpy omegaconf scipy soundfile
-          curl -fsSL --retry 2 'https://models.silero.ai/models/tts/ru/v5_ru.pt' -o model.pt
-          mkdir voices
-          python <<'PY'
-          import base64, json, io, wave, pathlib, subprocess
-          import lameenc, numpy as np
-          import torch
-          torch.set_num_threads(2)
-          torch.manual_seed(735)
-          model=torch.package.PackageImporter('model.pt').load_pickle('tts_models','model')
-          model.to(torch.device('cpu'))
-          rate=24000
-          for i,lines in enumerate(json.load(open('lines.json'))):
-              speaker=['kseniya','aidar','baya','xenia','eugene','kseniya','baya','xenia','aidar','xenia','kseniya'][i]
-              clips={}
-              for line in dict.fromkeys(lines):
-                  s=line.replace('Николь','Ник+оль').replace('Ась','+Ась').replace('Я +Ась','Я — +Ась').replace('Клео','Кл+ео')
-                  if s[-1] not in '.?!…': s+='.'
-                  try:
-                      data=model.apply_tts(text=s,speaker=speaker,sample_rate=rate).detach().cpu().numpy().flatten()
-                  except Exception as exc:
-                      print('missing',line,exc)
-                      continue
-                  if len(data)<rate*.09 or np.max(abs(data))<.001: continue
-                  data=data*28000
-                  assert len(data)>rate*.09 , line
-                  data=np.int16(data*26000/np.max(abs(data)))
-                  enc=lameenc.Encoder()
-                  enc.set_bit_rate(72)
-                  enc.set_in_sample_rate(rate)
-                  enc.set_channels(1)
-                  enc.set_quality(2)
-                  mp3=enc.encode(data.tobytes())+enc.flush()
-                  clips[line]=base64.b64encode(mp3).decode()
-              pathlib.Path(f'voices/{i}.json').write_text(json.dumps(clips, ensure_ascii=False))
-              print(i,len(clips),flush=True)
-          PY
+          node nikole-library/calls.test.cjs && node nikole-library/calls.cache.test.cjs && node browser.cjs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: russian-voice-clips
-          path: voices/*.json
-          retention-days: 3
+          name: preview
+          path: "screens/*.png"
+          retention-days: 1

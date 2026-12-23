@@ -107,6 +107,25 @@ function playPond(cues,done){
  speak(cue.line,()=>{if(rest.length)after(210,()=>playPond(rest,done));else done()},null,voice,
   ()=>drawPond(cue.view,cue.fx,cue.beat));
 }
+// Child taps are word models. Speech, explicit parent controls and the
+// remote still route directly to answerAction, without playing a model.
+let wordHint=-1;
+const practiceWord=()=>game==='duet'&&turn?.pond&&!paused&&settings.practiceWords!==false&&
+ (turn.number||['treats','style','garden','island','foam','sound','show','afterDance','afterHop','plan','finish'].includes(turn.step));
+function previewWord(i,override){
+ const choice=turn.options[i];
+ if(!choice||phase!=='wait'||speechInFlight)return;
+ const word=override||(['Споём','Песенка'].includes(choice.word)?'Петь':choice.word);
+ resetStage();wordHint=i;repairCount=0;phase='hint';
+ playPond([{line:word,view:duetState.pond}],wait);
+}
+function tryCard(i){
+ if(!practiceWord()||adultOpen)return false;
+ if(phase!=='wait'||!shown||speechInFlight)return true;
+ if(confirmation==='pick'+i)return false;
+ if(!enabled&&wordHint===i)return false;
+ previewWord(i);return true;
+}
 function askPond(silent){
  const view=duetState.pond;
  turn=Pond.prompt(who.id,view);
@@ -138,7 +157,7 @@ function home(){
  show('<div class="directory studio10"><nav><a href="./">'+icon('back')+'Сказки</a><div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
  '<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div></header>'+
  '<div class="friends">'+U.stories.map((s,i)=>'<button class="friend" style="--hue:'+all[i].color+';--delay:-'+i*.45+'s" data-do="duet'+i+'"><div class="frame">'+art.portrait(i)+'<span class="dial">'+icon('phone')+'</span></div><div class="title10"><b>'+all[i].name+'</b><small>'+(['Лодочка · Песенка','Лягушка · Песенка','Праздник · Песенка'][i]||s.title)+'</small></div></button>').join('')+'</div>'+
- '<footer>'+btn('archive','Все друзья и игры','stars','',true)+'<small>Версия 12.0</small></footer></div>');
+ '<footer>'+btn('archive','Все друзья и игры','stars','',true)+'<small>Версия 13.0</small></footer></div>');
 }
 function startDuet(){
  duetState={pond:Pond.initial(who.id),visit:0,level:settings.duetLevel??1,path:0,end:0,soft:false,hits:0,extra:'',lang:'ru-RU'};
@@ -195,7 +214,7 @@ function archive(){
  show('<div class="directory"><nav>'+btn('home','Песенки','back','',true)+'<div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
  '<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div><div class="voiceButtons">'+btn('check','Проверить голос','sound','testVoice',true)+btn('incoming','Кто мне звонит?','phone','primary',true)+'</div></header>'+
  '<div class="gameRow">'+suggested()+'<button class="choir" data-do="concert"><span>♫</span> Споём</button><button class="choir newGames" data-do="games"><span>🪄</span> Игры</button></div><div id="concertList" hidden></div><div class="friends">'+all.map(a=>'<button class="friend" style="--hue:'+a.color+';--delay:-'+a.id*.45+'s" data-do="dial'+a.id+'" aria-label="Позвонить · '+a.name+'"><div class="frame">'+art.portrait(a.id)+'<span class="dial">'+icon('video')+'</span></div><b>'+a.name+'</b></button>').join('')+'</div>'+
- '<div class="smallNote">'+icon('safe')+'Версия 12.0 · Микрофон и камера включаются только по вашему выбору</div></div>');
+ '<div class="smallNote">'+icon('safe')+'Версия 13.0 · Микрофон и камера включаются только по вашему выбору</div></div>');
 }
 function caller(){
  return '<div class="caller">'+art.portrait(who.id)+'<video class="actorVideo" playsinline hidden></video><div class="prop"></div><div id="pond11"></div></div>';
@@ -336,7 +355,9 @@ app.addEventListener('pointerdown',e=>{
   hold=setTimeout(()=>{
    hold=0;
    if(turnId!==seq||phase!=='wait'||!tile.isConnected)return;
-   hintHeld=true;model(Number(tile.dataset.do.slice(-1)))
+   hintHeld=true;
+   const i=Number(tile.dataset.do.slice(-1));
+   if(practiceWord())previewWord(i);else model(i)
   },630);
   return
  }
@@ -594,6 +615,10 @@ function listen(){
    const alt=result[0],raw=alt?.transcript||'';
    const answer=interpret(raw);
    closeMic();updateTools();
+   if(practiceWord()&&/^(ля|ла|la)([ .,!-]*(ля|ла|la)){0,2}[.!]*$/i.test(raw.trim())){
+    const index=turn.options.findIndex(o=>o.item==='music');
+    if(index>=0){previewWord(index,'Петь');return}
+   }
    if(!answer){
     if(game==='duet'&&!paused){
      recMessage='Я жду. Можно попробовать ещё раз.';guide();
@@ -675,7 +700,7 @@ function picture(o,i){
  if(kind==='more')pic='<b>'+pic+'</b>'+icon('repeat');
  if(kind==='done')pic='👐';
  if(w==='В яблоко')pic='🍎';
- const cue=confirmation==='pick'+i?' voiceCue':'';
+ const cue=confirmation==='pick'+i||wordHint===i&&!confirmation?' voiceCue':'';
  return '<div class="choice '+kind+'"><button aria-label="'+w+'" class="tile'+cue+'" data-do="pick'+i+'"><span>'+pic+'</span><strong>'+longWord(w)+'</strong></button>'+
  '<button class="hear" data-do="hear'+i+'" aria-label="Послушать · '+w+'">'+icon('sound')+'</button></div>';
 }
@@ -685,7 +710,7 @@ function drawAnswers(){
  const topic=P.topics[confirmation];
  const extra=game==='duet'&&confirmation&&!confirmation.startsWith('pick')?['👂','Да, так']:confirmation==='wholeStory'?['📖','Моя история']:/^imitate[0-9]$/.test(confirmation)?[V.deck['echo'+confirmation.slice(-1)].pic,V.deck['echo'+confirmation.slice(-1)].title]:/^cmd[0-2]$/.test(confirmation)?[turn.commands[+confirmation[3]].item,turn.commands[+confirmation[3]].word]:confirmation==='fullSong'?[turn.item,turn.full]:confirmation==='verse'?[turn.item,M.pieces[who.id][1]]:confirmation==='ballHere'?['⚽','Мяч']:confirmation==='clarify'?['🧺','Выбрать']:topic?[topic[1],topic[3]]:confirmation==='back'?['↩️','Вернуться']:Object.hasOwn(D.social,confirmation)?D.social[confirmation]:null;
  $('.pick').innerHTML=extra?'<button data-do="confirmWord" class="acceptWord"><span>'+extra[0]+'</span>'+extra[1]+'</button>'+btn('retry','По-другому','repeat','',true):
-  shown?list.map(picture).join(''):thinking()?'<div class="listen12" aria-hidden="true"><span>👂</span><i></i><i></i><i></i></div>':'';
+  shown?list.map(picture).join(''):thinking()?'<div class="listen12" aria-hidden="true">'+(wordHint>=0?'<span class="sample13">'+Pond.icon(turn.options[wordHint].item)+'</span>':'')+'<span>👂</span><i></i><i></i><i></i></div>':'';
  $('#tray').hidden=!openTray&&!topicsOpen;
  $('#tray').classList.toggle('topicTray',topicsOpen);
  if(topicsOpen)$('#tray').innerHTML=topicTray();
@@ -696,6 +721,10 @@ function guide(){
  if(phase!=='wait')return;
  if(thinking()){
   $('#guide').textContent=listening?'Слушаю…':!enabled?'Твой ход · для ответа голосом включите микрофон':recMessage&&attempted?'Можно снова нажать микрофон':'Твой ход';
+  return;
+ }
+ if(practiceWord()&&!confirmation&&!adultOpen){
+  $('#guide').textContent=enabled?(listening?'Слушаю · картинка подскажет слово':'Нажми картинку, чтобы услышать слово'):wordHint>=0?'Включите микрофон или коснитесь ещё раз':'Картинка подскажет слово · микрофон выключен';
   return;
  }
  if(askedBall&&!paused)$('#phrase').textContent='Мяч тебе?';
@@ -743,6 +772,7 @@ function weather(){
  $('.weather').innerHTML=Array.from({length:21},(_,i)=>'<i style="left:'+((i*37)%99)+'%;animation-delay:-'+(i*.21)+'s"></i>').join('');
 }
 function resetStage(){
+ wordHint=-1;
  $('#answerTools').hidden=true;
  $('[data-do="tray"]').disabled=true;
  hush();resetAnswer();topicsOpen=openTray=false;shown=false;drawPond(null);
@@ -766,7 +796,7 @@ function wait(){
  // Start only once playback has finished. No timer submits an answer or starts a new line.
  if(game==='duet'&&!paused){
   drawAnswers();
-  const delay=settings.thinkMs??6000;
+  const delay=wordHint>=0?Math.max(3000,settings.thinkMs??6000):(settings.thinkMs??6000);
   const offer=()=>{
    if(!thinking())return;
    if(speechInFlight){after(300,offer);return}
@@ -1022,12 +1052,13 @@ function parents(){
   for(const id of speakers)d.turns.forEach((t,n)=>clips.push(['v9-'+d.key+'-'+id+'-'+n,all[id].name+' · '+d.title+' · '+t.line]));
  }
  clips.sort((a,b)=>Number(!a[1].startsWith('Папа')&&!a[1].startsWith('Мама'))-Number(!b[1].startsWith('Папа')&&!b[1].startsWith('Мама')));
- show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям · 12.0</b></nav>'+
+ show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям · 13.0</b></nav>'+
+ '<h2>Сначала слово</h2><section><label class="split">Фрукты, количество и движения<select id="practiceWords">'+options([[1,'Подсказать слово'],[0,'Выбрать сразу']],settings.practiceWords===false?0:1)+'</select></label><p>На детском экране включите микрофон. Касание картинки озвучит слово, затем герой снова слушает. Можно ответить иначе. Если голос не распознан, удерживайте кнопку с ползунками и выберите ответ за ребёнка или используйте пульт. При выключенном микрофоне после паузы можно повторно коснуться той же картинки.</p></section>'+
  '<h2>Время на ответ</h2><section><label class="split">Пауза до картинок<select id="thinkMs">'+options([[6000,'6 секунд'],[9000,'9 секунд'],[12000,'12 секунд'],[3000,'3 секунды'],[0,'Сразу']],settings.thinkMs??6000)+'</select></label><p>В трёх главных звонках отсчёт начинается, когда герой замолкает. При желании включите микрофон. Пока горит зелёный микрофон, Николь может ответить вслух. Если она молчит, появляются картинки и игра ждёт. Взрослый может открыть картинки раньше через инструменты или выбрать ответ на пульте.</p></section>'+
- '<h2>Николь выбирает</h2><section><p>У Коровы Му можно устроить праздник с угощением и концертом. На сцене можно сказать «танцуй», «прыгай» или «спой». Зайчик предлагает лодочку, Червячок — игру с лягушкой. В обоих звонках можно сразу выбрать песенку. Включите микрофон по желанию. Лягушка откликается на «ква-ква». В игре с количеством это не означает «два».</p><p>Если Николь показывает пальцы, подтвердите её выбор картинкой или на пульте. Игра не распознаёт пальцы камерой. «Eine, eine» вызывает уточнение. Принимаются «одна», «две», «два», «eine» и «zwei», если браузер их распознал. Для немецких ответов можно выбрать DE. Удерживайте картинку, чтобы услышать пример. Ладонь ставит игру на паузу.</p></section>'+
+ '<h2>Николь выбирает</h2><section><p>У Коровы Му можно устроить праздник с угощением и концертом. На сцене можно сказать «танцуй», «прыгай» или «спой». Зайчик предлагает лодочку, Червячок — игру с лягушкой. В обоих звонках можно сразу выбрать песенку. Включите микрофон по желанию. Лягушка откликается на «ква-ква». В игре с количеством это не означает «два».</p><p>Если Николь показывает пальцы, подтвердите её выбор в режиме взрослого или на пульте. Игра не распознаёт пальцы камерой. «Eine, eine» вызывает уточнение. Принимаются «одна», «две», «два», «eine» и «zwei», если браузер их распознал. Для немецких ответов можно выбрать DE. Удерживайте картинку, чтобы услышать пример. Ладонь ставит игру на паузу.</p></section>'+
  '<h2>Песенки с героями</h2><section><label class="split">Дополнительное эхо<select id="duetLevel">'+options([[0,'Только знакомый ритм'],[1,'Ми-ми-ма'],[2,'Ми-ма'],[3,'Та-па'],[4,'Та-па-ля']],settings.duetLevel??1)+'</select></label><p>В конце звонка можно попробовать одну смену звуков, если все три песенки прозвучали целиком. Новый уровень выбираете вы. После короткого ответа герой допоёт и споёт дальше по два слога. Никаких баллов и обязательных повторов.</p><p>Сначала включите микрофон в звонке. Здесь он начинает на русском. Распознавание слышит слова приблизительно и не оценивает произношение. Если Николь спела, а микрофон пропустил, подтвердите на пульте «Слышал всю песенку». Картинка с нотами позволяет спеть вместе. Если во время выбора спеть знакомый мотив, герой подпоёт и вернётся к вопросу. Круглая стрелка повторяет ход.</p></section>'+
  '<h2>Три слова для игры</h2><section><p>В разделе «Все друзья и игры» на карточке слова меняются по очереди. Зайчик, Червячок и Му показывают их в разных звонках. Выберите три слова или закрепите одну цепочку ниже. Касания и ответы микрофона не меняют оценки.</p><div id="daily"></div>'+
- '<label class="split">Экран разговора<select id="child">'+options([[1,'Детский'],[0,'Все инструменты']],+settings.child)+'</select></label><p>Кнопка «Игры» открывает команды, игры с друзьями, шутки, подражание Николь, рассказы и занятия со словами. В игре «Моё эхо» звук выбирает ребёнок, а герой подхватывает его. Удерживайте верхнюю кнопку с ползунками, чтобы открыть инструменты. Короткое нажатие вернёт детский экран. Ладонь всегда останавливает игру. Удерживайте картинку, чтобы послушать пример ответа. Короткое касание выбирает картинку. Если речь непонятна, после подсказки будет ещё одна попытка. Язык меняется кнопкой RU, DE или EN. Чтобы услышать звуки в Safari, проверьте громкость и беззвучный режим. Можно просто показать картинку.</p></section>'+
+ '<label class="split">Экран разговора<select id="child">'+options([[1,'Детский'],[0,'Все инструменты']],+settings.child)+'</select></label><p>Кнопка «Игры» открывает команды, игры с друзьями, шутки, подражание Николь, рассказы и занятия со словами. В игре «Моё эхо» звук выбирает ребёнок, а герой подхватывает его. Удерживайте верхнюю кнопку с ползунками, чтобы открыть инструменты. Короткое нажатие вернёт детский экран. Ладонь всегда останавливает игру. Удерживайте картинку, чтобы послушать пример ответа. В режиме «Сначала слово» у отдельных картинок короткое касание даёт подсказку. Если речь непонятна, после подсказки будет ещё одна попытка. Язык меняется кнопкой RU, DE или EN. Чтобы услышать звуки в Safari, проверьте громкость и беззвучный режим. Можно просто показать картинку.</p></section>'+
  '<h2>Игра вместе</h2><section><p>Выберите, что Николь хочет сказать. Отметьте только то, что слышали сами. «Говорит сама» или «Сама вне игры» открывает следующую подсказку. По касаниям и микрофону отметки не ставятся.</p><div id="program"></div><p>Автоподбор возвращает на главную три выбранных слова. Здесь доступна первая незавершённая цепочка. Выберите другую в любой момент. Длинную фразу можно сократить, а ответить можно и одним словом.</p></section>'+
  '<h2>Споём по очереди</h2><section><p>Нажмите «Споём» и выберите героя. Ниже есть восемь песенок со ступеньками от слога к слову и фразе. Можно сразу ответить целой фразой. Подпевайте вместе с ним, потом дайте Николь время ответить. Одного слога или жеста достаточно. Подхватите её звук и произнесите короткую фразу. Крупная картинка помогает сыграть следующий ход, а динамик повторяет образец.</p><p>Для русских слогов выберите RU. Распознавание может пропустить короткий звук. Произношение не оценивается. Никаких отметок за подпевание не ставится.</p></section>'+
  '<h2>Как играть</h2><section><p>Попробуйте один звонок, потом повторите игру с настоящей игрушкой. Сядьте лицом друг к другу. Подхватите жест или слог и добавьте одно слово. Не требуйте повторить. Остановитесь, если Николь устала.</p><p>Ладошка останавливает игру. Кнопка «Картинки» открывает картинки сразу. Кнопка «Вместе» показывает диалог двух друзей. В пульте можно выбрать и неожиданный ответ. При шуме лучше отвечать касанием. У воды отложите экран.</p>'+
@@ -1107,6 +1138,7 @@ app.addEventListener('change',ev=>{
  if(el.id==='upload'){importClip(el.files[0]);el.value='';return}
  if(['instant','hints','verify','voiceStart','child'].includes(el.id))settings[el.id]=!!Number(el.value);
  if(el.id==='lang'||el.id==='mode')settings[el.id]=el.value;
+ if(el.id==='practiceWords')settings.practiceWords=el.value==='1';
  if(el.id==='thinkMs')settings.thinkMs=+el.value;
  if(el.id==='duetLevel')settings.duetLevel=+el.value;
  if(el.id==='waitMs')settings.waitMs=+el.value;
@@ -1122,6 +1154,7 @@ app.addEventListener('change',ev=>{
 app.addEventListener('click',async ev=>{
  const a=ev.target.closest('[data-do]')?.dataset.do;if(!a)return;
  if(hintHeld&&/^pick[01]$/.test(a)&&ev.detail!==0){hintHeld=false;return}
+ if(/^pick[01]$/.test(a)&&tryCard(+a[4]))return;
  if(a==='adult'){
   if(ev.detail===0||adultOpen&&!heldOpen)switchTools();
   else if(!adultOpen)notify('Удерживайте кнопку для настроек');
