@@ -25,7 +25,7 @@ window.NicoleForest=(()=>{
    '<path d="M130 112q-38 122 18 204M291 46q-33 86-9 141" fill="none" stroke="#438343" stroke-width="6"/>'+
    seq(8,i=>'<path transform="translate('+(i<5?117+(i-2)**2*4:276)+' '+(i<5?152+33*i:90+36*(i-5))+') scale('+(i%2?1:-1)+' 1)" d="M0 0Q35 -14 42 17Q18 26 0 0" fill="#77b63f"/>');
   return '<defs>'+gradient('sky13','#65cfe4','#fff4ba')+gradient('pond13','#80e4d7','#298db6')+gradient('grass13','#abda4d','#30875b')+'</defs>'+
-   '<rect width="1200" height="1000" fill="url(#sky13)"/><circle cx="776" cy="197" r="131" fill="#fffada" opacity=".27"/><circle cx="776" cy="197" r="91" fill="#ffef92"/>'+
+   '<rect width="1200" height="1000" fill="url(#sky13)"/><g class="sun13"><circle cx="776" cy="197" r="131" fill="#fffada" opacity=".27"/><circle cx="776" cy="197" r="91" fill="#ffef92"/></g>'+
    seq(3,i=>group(323+294*i,207+i%2*89,.78,'<path d="M-104 0Q-120 -44 -55 -36C-48 -108 39 -92 54 -39Q136 -48 139 0Z" fill="#fffdec" opacity=".73"/>'))+
    '<path fill="#86cda2" d="M0 430Q264 165 582 415Q952 223 1200 410V630H0Z"/>'+
    seq(16,i=>group(i*83,550,.5+.18*Math.cos(4*i),'<path d="M0 0V-325L-170 -120H-88L-205 -30H188L99 -120H157L0 -325" fill="'+(i%2?'#59b798':'#66bda1')+'"/>'))+
@@ -52,7 +52,7 @@ window.NicoleForest=(()=>{
    '<path class="legs13" fill="none" stroke="'+skin+'" stroke-width="10" stroke-linecap="round"/>'+
    window.NicolePond.friend(i).replace('<g class="body11">','<g class="body11"><path class="arm13" stroke="'+skin+'" stroke-linecap="round" stroke-width="11" fill="none"/>')+
    '<ellipse class="lip13" cx="50" cy="58" rx="8" ry="3" fill="#ff8b99"/></g>'+
-   (jump?'<path class="tongue13" stroke-linecap="round" stroke="#f55c82" fill="none"/><g class="bug13">'+bug+'</g>':'')+
+   (jump?'<g class="splash13" fill="#b9f5ff" stroke="white" stroke-width="2">'+seq(6,()=>'<ellipse rx="6" ry="10"/>')+'</g><path class="tongue13" stroke-linecap="round" stroke="#f55c82" fill="none"/><g class="bug13">'+bug+'</g>':'')+
    seq(3,j=>'<g class="chime13" color="'+['#a343b5','#fa5378','#7447c2'][j]+'">'+note+'</g>')+'</g>';
  }
  function start(stage,spec,pace){
@@ -65,7 +65,7 @@ window.NicoleForest=(()=>{
   stage.append(layer);stage.classList.add('inForest');
   const svg=layer.firstChild,actors=Array.from(svg.querySelectorAll('.player13'),g=>{
    const q=s=>g.querySelector('.'+s),all=s=>[...g.querySelectorAll('.'+s)];
-   return {pose:q('pose13'),legs:q('legs13'),arm:q('arm13'),hand:q('hand11'),eyes:all('eye11'),mouth:q('mouth11'),lip:q('lip13'),shade:q('shade13'),tongue:q('tongue13'),fly:q('bug13'),wings:q('wings13'),notes:all('chime13')};
+   return {pose:q('pose13'),legs:q('legs13'),arm:q('arm13'),hand:q('hand11'),eyes:all('eye11'),mouth:q('mouth11'),lip:q('lip13'),shade:q('shade13'),drops:q('splash13'),tongue:q('tongue13'),fly:q('bug13'),wings:q('wings13'),notes:all('chime13')};
   });
   const began=performance.now();
   let w=0,size,side;
@@ -77,8 +77,11 @@ window.NicoleForest=(()=>{
    if(width!==w||!size){
     w=Math.max(1,width);size=Math.min(dual?251:310,w*(dual?.322:.428));side=dual?size*.57:0;
     set(svg,'viewBox','0 0 '+w+' 1000');tr(svg.firstChild,'scale('+w/1200+' 1)');
-    const centers=jump&&!calm?[size*.60+side,w-size*.60-side]:[w/2];
-    svg.querySelector('.pads13').innerHTML=centers.map(x=>group(x,foot,size/100*(dual?1.88:1),pad)).join('');
+    const sunScale=Math.min(1,w/850);
+    tr(svg.querySelector('.sun13'),'translate(776 197) scale('+sunScale*1200/w+' '+sunScale+') translate(-776 -197)');
+    const shared=jump&&!calm&&w<size*(dual?4.6:2.4);
+    const centers=jump&&!calm&&!shared?[size*.60+side,w-size*.60-side]:[w/2];
+    svg.querySelector('.pads13').innerHTML=centers.map(x=>group(x,foot,shared?w/121:size/100*(dual?1.88:1),pad)).join('');
    }
    const direction=reverse?-1:1;
    const travel=clamp((t-.39)/1.03),arc=4*travel*(1-travel);
@@ -105,16 +108,25 @@ window.NicoleForest=(()=>{
     for(const eye of a.eyes){
      const blink=1-.89*sin(pi*clamp((t-2.27-i*.04)/.21));
      tr(eye,'translate(0 '+(26*(1-blink))+') scale(1 '+blink+')');
-     for(const pupil of [...eye.children].slice(1))tr(pupil,'translate('+(jump&&t<2.25?-direction*3:0)+' 0)');
+     for(const pupil of [...eye.children].slice(1))tr(pupil,'translate('+(jump&&t<2.25?direction*(travel<.7&&!calm?3:-3):0)+' 0)');
     }
     const open=Math.max(catchUp,song,jump?sin(pi*clamp((t-.32)/.44)):0);
     set(a.mouth,'opacity',clamp(open*4));set(a.mouth,'ry',open*9);set(a.lip,'opacity',clamp((open-.52)*3));
     if(jump){
+     const splash=clamp((t-1.42)/.55);
+     set(a.drops,'opacity',calm?0:sin(pi*splash));
+     if(splash>0&&splash<1)Array.from(a.drops.children).forEach((drop,j)=>{
+      const sign=j%2?1:-1,k=Math.floor(j/2);
+      const px=x+sign*size*(.35+splash*(.14+.09*k)),py=foot-size*(.38-.088*k)*4*splash*(1-splash);
+      tr(drop,'translate('+px+' '+py+') rotate('+(sign*32)+') scale('+size/250+')');
+     });
      const reach=calm?Math.round(catchUp):catchUp;
-     const bx=x-direction*size*(dual?.56:.87)-direction*.12*size*sin(t*7);
+     // The mosquito hovers over the landing site while the frog crosses the pond.
+     const landing=x+(calm?0:direction*(1-travel)*(w-size*1.2-2*side));
+     const bx=landing-direction*size*(dual?.57:.87)-direction*.08*size*sin(t*7);
      const by=foot-size*(1.15+.09*sin(t*9)+i*.28);
      const my=y-sy*40,tx=x+(bx-x)*reach,ty=my+(by-my)*reach;
-     set(a.tongue,'d','M'+x+' '+my+'Q'+(x+tx)/2+' '+((my+ty)/2+size*.12*reach)+' '+tx+' '+ty);
+     set(a.tongue,'d','M'+x+' '+my+'Q'+(x+(tx-x)*.91)+' '+(my+size*.06*reach)+' '+tx+' '+ty);
      set(a.tongue,'stroke-width',size*.054*clamp(8*reach));
      const caught=t>=2.11;
      tr(a.fly,'translate('+(caught?tx:bx)+' '+(caught?ty:by)+') scale('+direction*scale*.43*(caught?reach:1)+' '+scale*.43*(caught?reach:1)+')');
