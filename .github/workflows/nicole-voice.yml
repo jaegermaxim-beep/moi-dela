@@ -1,4 +1,4 @@
-name: Check voice confirmations, hints, dictionary and three worlds
+name: Confirm two watermelons, test phone layout and validate the release
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -52,7 +52,7 @@ jobs:
            assert.equal(await page.locator('.options14 button').count(),0);
            await say('крокодил');await page.waitForTimeout(900);await hear();await snap('hint');
            await page.waitForTimeout(5400);await snap('cards');assert.equal(await page.locator('.options14 button').count(),2);
-           await say('два',.33);await hear();await snap('confirm');await step('да');
+           await say('два',.33);await hear();await snap('confirm');assert.equal(await page.locator('.line14').textContent(),'Два');await step('да');
            await step('помоги');await say('бубубу');await hear();
            const tool=page.locator('[data-w="tools"]');
            await tool.dispatchEvent('pointerdown');await page.waitForTimeout(850);await snap('adult');

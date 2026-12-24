@@ -31,7 +31,7 @@ window.WorldArt=(()=>{
  function piece(cls,html,action){
   return action?'<button class="prop14 '+cls+'" data-w="obj:'+action+'" aria-label="'+G.labels[action]+'">'+html+'</button>':'<div class="prop14 '+cls+'">'+html+'</div>';
  }
- const scape=(world)=>world==='forest'?'<svg class="woods14" viewBox="0 0 1200 1000" preserveAspectRatio="none" aria-hidden="true">'+NicoleForest.woods()+'</svg>':A.scene(world==='shop'?2:4);
+ const scape=(world)=>world==='forest'?'<span class="sun14"></span><svg class="woods14" viewBox="0 0 1200 1000" preserveAspectRatio="none" aria-hidden="true">'+NicoleForest.woods()+'</svg>':A.scene(world==='shop'?2:4);
  function stage(r,mini=false){
   const s=r.s,m=s.mode,fx=r.fx||'',prop=(c,h,a)=>piece(c,h,mini?null:a);
   let html=scape(s.world);
@@ -56,7 +56,7 @@ window.WorldArt=(()=>{
    html+='<div class="shop14"><div class="canopy14"></div></div>';
    html+=prop('lead14 cow14',A.portrait(2),'cow');
    html+='<div class="counter14"></div><div class="shelf14">'+G.fruit.map(k=>prop('fruit14 '+(k===s.item?'chosen14':''),fruits[k],k)).join('')+'</div>';
-   if(s.item)html+=prop('sample14',fruits[s.item]);
+   if(s.item&&s.mode==='amount')html+=prop('sample14',fruits[s.item]);
    if(!mini)html+=prop('basket14',basket+'<div>'+s.order.map(f=>fruits[f]).join('')+'</div>','take');
    if(fx==='eatFruit')html+=prop('snack14',fruits[s.item]);
   }else{

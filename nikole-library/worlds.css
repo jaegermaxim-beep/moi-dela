@@ -148,3 +148,9 @@ button.prop14{pointer-events:auto}
 .prop14.bush14 i{display:block;width:44%;aspect-ratio:1}
 .bush14>svg{position:relative}
 .set14 .lead14.bunny14{clip-path:ellipse(50% 50% at 50% 50%)}
+/* Keep the sun circular when the pond stretches to fit the device. */
+.set14 .sun13{display:none}
+.sun14{position:absolute;left:64.7%;top:19.7%;width:min(15cqw,18cqh);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:#ffef92;box-shadow:0 0 0 min(3cqw,4cqh) #fffad946;opacity:.94}
+.options14 button small{max-width:100%;font-size:min(1.7dvh,2.75vw)}
+@media(max-width:420px){.label14 small{font-size:clamp(10px,2.8vw,12px)}.label14{padding-right:6px}.options14 button{padding:4px 2px}.map14 footer{gap:8px}.map14 footer button{padding:9px 12px}}
+@media(max-height:510px) and (orientation:landscape){.options14 button small{font-size:10px}.bubble14:has(.options14:not(:empty)) .line14{font-size:12px}}

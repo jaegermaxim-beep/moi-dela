@@ -106,10 +106,7 @@ window.NicoleWorlds=(()=>{
  function label(a){
   if(a.includes(':'))return a.startsWith('echo:')?a.slice(5):G.labels[a.split(':')[0]];
   if(a==='double')return 'Два прыжка';
-  if(a==='one'||a==='two'){
-   const female=state.world==='forest'||['melon','pear'].includes(state.item);
-   return a==='one'?(female?'Одна':'Один'):(female?'Две':'Два');
-  }
+  if(a==='one'||a==='two')return G.model(state,a)[0];
   if(a==='train')return 'Вместе';
   return G.labels[a]||'Повторить';
  }
@@ -177,7 +174,7 @@ window.NicoleWorlds=(()=>{
    if(!valid())return;close();micLabel();
    if(!quiet)failures++;
    if(fatal||failures>=3){
-    micOn=false;micLabel();status('Микрофон недоступен. Можно выбрать картинку.');showChoices();return;
+    micOn=false;confirming='';micLabel();status('Микрофон недоступен. Можно выбрать картинку.');showChoices();return;
    }
    retry=setTimeout(listen,quiet?350:850);
   }
@@ -204,9 +201,9 @@ window.NicoleWorlds=(()=>{
     if(legal&&!['stop','bye','no'].includes(a)&&(env.settings.verify||!Number.isFinite(confidence)||confidence<.67)){
      confirming=a;modelled=a;status('Верно?');caption(G.labels[a]||a.split(':')[1]||'Повторить?');
      showChoices([a,'no']);
-     const model=G.models[a.split(':')[0]]||(a.startsWith('echo:')?a.slice(5):'Покажешь?');
+     const model=G.model(state,a);
      waiting=false;busy=true;
-     say([model],()=>{busy=false;waiting=true;if(micOn){status('Верно? Да или нет?');delay(200,listen)}else showChoices()});
+     say(model,()=>{busy=false;waiting=true;if(micOn){status('Верно? Да или нет?');delay(200,listen)}else showChoices()});
      return;
     }
     if(!handle(a)){
