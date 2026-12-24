@@ -86,6 +86,7 @@ function sessionType(type){
  }catch{}
 }
 function leave(){
+ window.NicoleWorlds?.leave();
  cancelHold();
  enabled=false;remote.offer("Ожидаем звонок");
  hush();closeMic();closeCamera();if(originalType!==undefined)sessionType(originalType);
@@ -181,11 +182,22 @@ function countVisit(){
 }
 let duetState=null;
 function home(){
+ if(!window.NicoleWorlds||typeof window.location==='undefined')return oldCalls();
+ storyBook='';leave();phase='worlds';who=null;
+ window.NicoleWorlds.map({show,home,icon,settings,save,context,notify,recognizer,remote,sessionType,
+  allow:()=>{
+   if(consent)return true;
+   consent=confirm('Включить голосовое управление в этой вкладке? В трёх мирах микрофон слушает во время пауз, пока вы его не выключите или не покинете игру. Браузер может передавать речь для распознавания. Игра не сохраняет записи. Добавить вариант слова может только взрослый.');
+   return consent;
+  }
+ });
+}
+function oldCalls(){
  storyBook='';leave();if(!remote.isHost())remote.close();phase='home';who=null;recorded?.warm(50);recorded?.warm(60);
  show('<div class="directory studio10"><nav><a href="./">'+icon('back')+'Сказки</a><div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
- '<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div></header>'+
+ btn('home','Три мира','back','',true)+'<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div></header>'+
  '<div class="friends">'+U.stories.map((s,i)=>'<button class="friend" style="--hue:'+all[i].color+';--delay:-'+i*.45+'s" data-do="duet'+i+'"><div class="frame">'+art.portrait(i)+'<span class="dial">'+icon('phone')+'</span></div><div class="title10"><b>'+all[i].name+'</b><small>'+(['Лодочка · Песенка','Лягушка · Песенка','Праздник · Песенка'][i]||s.title)+'</small></div></button>').join('')+'</div>'+
- '<footer>'+btn('archive','Все друзья и игры','stars','',true)+'<small>Версия 13.0</small></footer></div>');
+ '<footer>'+btn('archive','Все друзья и игры','stars','',true)+'<small>Версия 14.0</small></footer></div>');
 }
 function startDuet(){
  duetState={pond:Pond.initial(who.id),visit:0,level:settings.duetLevel??1,path:0,end:0,soft:false,hits:0,extra:'',lang:'ru-RU'};
@@ -240,9 +252,9 @@ function archive(){
  storyBook="";
  leave();if(!remote.isHost())remote.close();phase='home';who=null;recorded?.warm(0);
  show('<div class="directory"><nav>'+btn('home','Песенки','back','',true)+'<div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
- '<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div><div class="voiceButtons">'+btn('check','Проверить голос','sound','testVoice',true)+btn('incoming','Кто мне звонит?','phone','primary',true)+'</div></header>'+
+ btn('home','Три мира','back','',true)+'<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div><div class="voiceButtons">'+btn('check','Проверить голос','sound','testVoice',true)+btn('incoming','Кто мне звонит?','phone','primary',true)+'</div></header>'+
  '<div class="gameRow">'+suggested()+'<button class="choir" data-do="concert"><span>♫</span> Споём</button><button class="choir newGames" data-do="games"><span>🪄</span> Игры</button></div><div id="concertList" hidden></div><div class="friends">'+all.map(a=>'<button class="friend" style="--hue:'+a.color+';--delay:-'+a.id*.45+'s" data-do="dial'+a.id+'" aria-label="Позвонить · '+a.name+'"><div class="frame">'+art.portrait(a.id)+'<span class="dial">'+icon('video')+'</span></div><b>'+a.name+'</b></button>').join('')+'</div>'+
- '<div class="smallNote">'+icon('safe')+'Версия 13.0 · Микрофон и камера включаются только по вашему выбору</div></div>');
+ '<div class="smallNote">'+icon('safe')+'Версия 14.0 · Микрофон и камера включаются только по вашему выбору</div></div>');
 }
 function caller(){
  return '<div class="caller">'+art.portrait(who.id)+'<video class="actorVideo" playsinline hidden></video><div class="prop"></div><div id="pond11"></div></div>';
@@ -487,7 +499,7 @@ function showTopics(){
 }
 function samplePause(){
  const dt=performance.now()-waitingSince;
- if(!invite&&!paused&&!topicsOpen&&!openTray&&dt>700&&dt<13000){
+ if(!invite&&!paused&&!topicsOpen&&!openTray&&dt>700&&dt<14000){
   paceSamples.push(dt);
   if(paceSamples.length>7)paceSamples.shift();
  }
@@ -891,6 +903,7 @@ function goodbye(done=false){
  speak(D.social[done?'done':'bye'][2],finishCall);
 }
 function answerAction(a){
+ if(window.NicoleWorlds?.answer(a))return;
  if(!turn||!['talk','wait','joy','hint','aside','demo'].includes(phase))return;
  if(a==='no')return stopStory();
  if(a==='bye'||a==='done')return goodbye(a==='done');
@@ -1080,7 +1093,7 @@ function parents(){
   for(const id of speakers)d.turns.forEach((t,n)=>clips.push(['v9-'+d.key+'-'+id+'-'+n,all[id].name+' · '+d.title+' · '+t.line]));
  }
  clips.sort((a,b)=>Number(!a[1].startsWith('Папа')&&!a[1].startsWith('Мама'))-Number(!b[1].startsWith('Папа')&&!b[1].startsWith('Мама')));
- show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям · 13.0</b></nav>'+
+ show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям · 14.0</b></nav>'+
  '<h2>Сначала слово</h2><section><label class="split">Фрукты, количество и движения<select id="practiceWords">'+options([[1,'Подсказать слово'],[0,'Выбрать сразу']],settings.practiceWords===false?0:1)+'</select></label><p>На детском экране включите микрофон. Касание картинки озвучит слово, затем герой снова слушает. Можно ответить иначе. Если голос не распознан, удерживайте кнопку с ползунками и выберите ответ за ребёнка или используйте пульт. При выключенном микрофоне после паузы можно повторно коснуться той же картинки.</p></section>'+
  '<h2>Время на ответ</h2><section><label class="split">Пауза до картинок<select id="thinkMs">'+options([[6000,'6 секунд'],[9000,'9 секунд'],[12000,'12 секунд'],[3000,'3 секунды'],[0,'Сразу']],settings.thinkMs??6000)+'</select></label><p>В трёх главных звонках отсчёт начинается, когда герой замолкает. При желании включите микрофон. Пока горит зелёный микрофон, Николь может ответить вслух. Если она молчит, появляются картинки и игра ждёт. Взрослый может открыть картинки раньше через инструменты или выбрать ответ на пульте.</p></section>'+
  '<h2>Николь выбирает</h2><section><p>У Коровы Му можно устроить праздник с угощением и концертом. На сцене можно сказать «танцуй», «прыгай» или «спой». Зайчик предлагает лодочку, Червячок — игру с лягушкой. В обоих звонках можно сразу выбрать песенку. Включите микрофон по желанию. Лягушка откликается на «ква-ква». В игре с количеством это не означает «два».</p><p>Если Николь показывает пальцы, подтвердите её выбор в режиме взрослого или на пульте. Игра не распознаёт пальцы камерой. «Eine, eine» вызывает уточнение. Принимаются «одна», «две», «два», «eine» и «zwei», если браузер их распознал. Для немецких ответов можно выбрать DE. Удерживайте картинку, чтобы услышать пример. Ладонь ставит игру на паузу.</p></section>'+
@@ -1102,7 +1115,8 @@ function parents(){
  '<label class="split">Язык микрофона<select id="lang">'+options([['de-DE','Немецкий'],['ru-RU','Русский'],['en-US','Английский']],settings.lang)+'</select></label>'+
  '<label class="split">Проверять услышанное касанием<select id="verify">'+options([[0,'Если ответ неуверенный'],[1,'Всегда']],+settings.verify)+'</select></label>'+
  '<label class="split">Микрофон в новых звонках<select id="voiceStart">'+options([[0,'Включать вручную'],[1,'После согласия в этой вкладке']],+settings.voiceStart)+'</select></label>'+
- '<p>Если браузер постоянно слышит одно и то же приближение, добавьте его здесь. Знакомые слова имеют приоритет. Варианты хранятся только в этом браузере.</p><div class="row"><input id="form" placeholder="Как услышал iPad" maxlength="32" aria-label="Вариант слова"><select id="target" aria-label="Значение">'+options(W.targets.map(w=>[w,w]),'Дай')+'</select>'+btn('alias','Связать')+'</div><div id="aliases"></div></section>'+
+ '<h2>Слова для трёх миров</h2><p>Лес · «прыгай», «ещё», «высоко», «быстро», «ам», «спать», «вставай», «иди сюда», «подружка», «спрячься» и «путаница». После «петь» придумайте слоги сами или скажите «вместе» для игры по образцу.</p><p>Магазин · «дай арбуз», «две дыни», «на», «помоги». Площадка · «можно», «я тоже», «моя очередь», «дай мяч», «на». В любом мире работают «стоп», «пока» и названия мест.</p><p>Миры слушают по-русски. После восьми секунд тишины прозвучит пример, ещё через пять появятся картинки. Если микрофон выключен, они доступны сразу. Удерживайте ползунки в паузе, чтобы подтвердить жест или добавить нераспознанное слово. Голос ребёнка игра не записывает.</p>'+
+ '<p>Если браузер постоянно слышит одно и то же приближение, добавьте его здесь. Знакомые слова имеют приоритет. Варианты хранятся только в этом браузере.</p><div class="row"><input id="form" placeholder="Как услышал iPad" maxlength="32" aria-label="Вариант слова"><select id="target" aria-label="Значение">'+options([...new Set([...Object.values(window.WorldGame?.labels||{}),...W.targets])].map(w=>[w,w]),'Дай')+'</select>'+btn('alias','Связать')+'</div><div id="aliases"></div></section>'+
  remote.html()+
  '<h2>Родной голос</h2><section><p>Выберите фразу героя и добавьте аудио или видео до 20 секунд. С аудио останется нарисованный герой. Для мамы и папы можно добавить короткое видео с лицом крупным планом. У рисунков движение губ приблизительное. Записи хранятся в этом браузере. Сохраните оригиналы отдельно.</p>'+
  '<select id="clip" aria-label="Реплика">'+options(clips,clips[0][0])+'</select><p id="clipMsg"></p><video id="preview" playsinline controls hidden></video><div class="row"><label class="input">'+icon('video')+'Добавить запись<input type="file" accept="video/*,audio/*" id="upload"></label>'+btn('deleteClip','Удалить эту запись')+'</div></section>'+
@@ -1188,6 +1202,7 @@ app.addEventListener('click',async ev=>{
   else if(!adultOpen)notify('Удерживайте кнопку для настроек');
   heldOpen=false;return
  }
+ if(a==='oldcalls')return oldCalls();
  if(a==='archive')return archive();
  if(/^duet[012]$/.test(a))return ring(+a[4],false,null,false,'duet');
  if(a==='games')return choosePlay('');
@@ -1234,8 +1249,11 @@ app.addEventListener('click',async ev=>{
  else answerAction(a.replace(/^act-/,''));
 });
 window.addEventListener('keydown',e=>{if(e.key==='Escape')home()});
-function suspend(){if(phase!=='home'&&phase!=='parent')home();else hush();if(ctx?.state==='running')ctx.suspend().catch(()=>{})}
+window.NicoleWorlds?.bind(app);
+function suspend(){if(phase==='worlds'){leave();phase='home';if(ctx?.state==='running')ctx.suspend().catch(()=>{});return}if(phase!=='home'&&phase!=='parent')home();else hush();if(ctx?.state==='running')ctx.suspend().catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase!=='parent')suspend()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&phase==='home'&&document.querySelector('.map14,.universe14,.end14'))home()});
+window.addEventListener('pageshow',e=>{if(e.persisted&&phase==='home'&&document.querySelector('.map14,.universe14,.end14'))home()});
 window.addEventListener('pagehide',()=>{remote.close();suspend()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
 home();

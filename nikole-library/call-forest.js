@@ -58,7 +58,7 @@ window.NicoleForest=(()=>{
  function start(stage,spec,pace){
   stop();
   const {kind,count,low,reverse,seconds}=spec,jump=kind==='jump',dual=count===2;
-  const calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm=spec.still||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const layer=root=document.createElement('div');
   layer.id='forest13';layer.setAttribute('aria-hidden','true');
   layer.innerHTML='<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><g class="woods13">'+woods()+'</g><g class="pads13"></g>'+seq(count,i=>character(i,jump))+'</svg>';
@@ -84,9 +84,9 @@ window.NicoleForest=(()=>{
     svg.querySelector('.pads13').innerHTML=centers.map(x=>group(x,foot,shared?w/121:size/100*(dual?1.88:1),pad)).join('');
    }
    const direction=reverse?-1:1;
-   const travel=clamp((t-.39)/1.03),arc=4*travel*(1-travel);
+   const travel=clamp((t-.39)/1.03),arc=calm?0:4*travel*(1-travel);
    const x0=jump&&!calm?w/2+direction*(travel-.5)*(w-size*1.2-2*side):w/2;
-   const y=foot-(jump&&!calm?arc*(low?145:375):0);
+   const y=foot-(jump&&!calm?arc*(low?145:spec.high?400:spec.world?302:375):0);
    const u=clamp((t-.32)/2.82),spin=kind==='spin'&&!calm?2*pi*u*u*(3-2*u):0;
    const sung=jump?[2.47,2.97,3.47]:kind==='note'?[.53]:[.83,1.87,2.91];
    const pulse=Math.max(...sung.map((s,j)=>sin(pi*clamp((t-s)/(kind==='note'?.97:jump?j===2?.55:.39:j===2?.84:.54)))));
@@ -120,7 +120,7 @@ window.NicoleForest=(()=>{
       const px=x+sign*size*(.35+splash*(.14+.09*k)),py=foot-size*(.38-.088*k)*4*splash*(1-splash);
       tr(drop,'translate('+px+' '+py+') rotate('+(sign*32)+') scale('+size/250+')');
      });
-     const reach=calm?Math.round(catchUp):catchUp;
+     const reach=calm&&!spec.still?Math.round(catchUp):catchUp;
      // The mosquito hovers over the landing site while the frog crosses the pond.
      const landing=x+(calm?0:direction*(1-travel)*(w-size*1.2-2*side));
      const bx=landing-direction*size*(dual?.57:.87)-direction*.08*size*sin(t*7);
@@ -144,5 +144,5 @@ window.NicoleForest=(()=>{
   }
   paint(began);
  }
- return {select,start,stop};
+ return {select,start,stop,woods};
 })();

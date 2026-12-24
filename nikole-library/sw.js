@@ -1,6 +1,6 @@
-/* Nicole stories offline shell v13.0 — stories and interactive calls */
-const CACHE="nikole-books-v40";
-const ASSETS=["./","./calls.html","./calls.css?v=1300","./call-voice.js?v=1300","./call-words.js?v=1300","./call-plan.js?v=1300","./call-music.js?v=1300","./call-remote.js?v=1300","./call-play.js?v=1300","./call-duet.js?v=1300","./call-party.js?v=1300","./call-pond.js?v=1300","./call-forest.js?v=1300","./calls.js?v=1300","./call-art.js","./call-stories.js?v=1300","./index.html","./scene-art.js","./animal-games.js","./calm-scenes.js","./dress-scenes.js","./story-upgrade.js","./tablet.css","./manifest.webmanifest","./icon.svg"];
+/* Nicole stories offline shell v14.0 — stories and interactive calls */
+const CACHE="nikole-books-v41";
+const ASSETS=["./","./calls.html","./calls.css?v=1400","./call-voice.js?v=1400","./call-words.js?v=1400","./call-plan.js?v=1400","./call-music.js?v=1400","./call-remote.js?v=1400","./call-play.js?v=1400","./call-duet.js?v=1400","./call-party.js?v=1400","./call-pond.js?v=1400","./call-forest.js?v=1400","./world-logic.js?v=1400","./world-art.js?v=1400","./world-clips.js?v=1400","./world-ui.js?v=1400","./worlds.css?v=1400","./calls.js?v=1400","./call-art.js","./call-stories.js?v=1400","./index.html","./scene-art.js","./animal-games.js","./calm-scenes.js","./dress-scenes.js","./story-upgrade.js","./tablet.css","./manifest.webmanifest","./icon.svg"];
 const speech=['71','80','90'].flatMap(v=>Array.from({length:11},(_,i)=>'./speech'+v+'/'+i+'.json'));
 for(let i=0;i<3;i++)speech.push('./duet10/'+i+'.json','./duet10/song'+i+'.json');
 for(let i=0;i<4;i++)speech.push((i<2?'./party12/':'./party13/')+i+'.json');
