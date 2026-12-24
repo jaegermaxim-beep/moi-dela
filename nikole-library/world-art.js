@@ -46,7 +46,7 @@ window.WorldArt=(()=>{
    if(m==='sleep')html+=prop('zzz14','Z z z','wake');
    if(quiz){
     if(s.answer==='water')html+=prop('question14',fruits.water,'water');
-    if(s.answer==='foot')html+=prop('sock14 '+(m==='correct'?'foot14':''),sock,'foot');
+    if(s.answer==='foot')html+=prop('sock14 '+(pair?'pairSock14 ':'')+(m==='correct'?'foot14':''),sock,'foot');
     html+=prop('mark14',m==='correct'?'✨':'?');
    }
    if(guest)html+=prop('guest14',A.portrait(guest==='dog'?4:2));
@@ -64,11 +64,13 @@ window.WorldArt=(()=>{
    html+=prop('lead14 bunny14',A.portrait(0),'join');
    if(s.buddy||mini)html+=prop('playmate14',frog(),'train');
    if(s.ball==='gone'){
+    if(fx==='lost')html+=prop('ball14',ball);
     for(const side of ['left','right'])html+=prop('bush14 '+side+'14',(side===s.side&&m==='search'?'<i>'+ball+'</i>':'')+bush,m==='search'?side:'look');
    }else html+=prop('ball14 '+(s.ball==='child'?'my14':''),ball,s.ball==='child'?'take':'give');
   }
+  if(m==='pause')html+=prop('pause14','✋');
   if(m==='travel')html+=prop('tour14',A.portrait(1));
-  return '<div class="set14 '+s.world+'14 fx-'+fx+'">'+html+'</div>';
+  return '<div class="set14 '+s.world+'14 fx-'+fx+(m==='pause'?' frozen14':'')+'">'+html+'</div>';
  }
  return {stage,picture,names};
 })();

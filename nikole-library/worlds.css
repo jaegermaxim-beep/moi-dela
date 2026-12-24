@@ -110,7 +110,7 @@ button.prop14{pointer-events:auto}
 .cover14 .frog14{width:55cqw;bottom:29%}.cover14 .isle14{top:71%;width:70cqw}
 .cover14 .bunny14{width:70cqw;height:68cqh;bottom:18%}.cover14 .ball14{top:59%;width:28cqw;left:19%}.cover14 .playmate14{bottom:20%;right:4%}
 .cover14 .cow14{height:55%;width:64cqw;top:16%}.cover14 .counter14{top:69%;height:32%}.cover14 .shelf14{top:58%;height:22%}.cover14 .shop14>.shop14{height:80%;top:0}
-@keyframes listen14{50%{transform:scale(1.05)}}
+@keyframes listen14{50%{filter:brightness(1.28)}}
 @keyframes peep14{50%{transform:translateY(8%)}}
 @keyframes drift14{50%{transform:translate(10%,-12%) rotate(12deg)}}
 @keyframes wing14{to{transform:rotate(8deg)}}
@@ -139,3 +139,12 @@ button.prop14{pointer-events:auto}
  .options14 button{width:18dvh;height:15dvh;padding:2px}.line14{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.map14 *,.universe14 *{animation:none!important;transition:none!important}}
+
+.frozen14 *{animation-play-state:paused!important}
+.pause14{top:16%;right:13%;font-size:min(9cqw,9cqh)}
+.pairSock14{left:calc(50% - min(22cqw,20cqh));top:26%}
+.pairSock14.foot14{top:55%}
+.prop14:not(button){pointer-events:none}
+.prop14.bush14 i{display:block;width:44%;aspect-ratio:1}
+.bush14>svg{position:relative}
+.set14 .lead14.bunny14{clip-path:ellipse(50% 50% at 50% 50%)}

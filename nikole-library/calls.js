@@ -1250,7 +1250,7 @@ app.addEventListener('click',async ev=>{
 });
 window.addEventListener('keydown',e=>{if(e.key==='Escape')home()});
 window.NicoleWorlds?.bind(app);
-function suspend(){if(phase==='worlds'){leave();phase='home';if(ctx?.state==='running')ctx.suspend().catch(()=>{});return}if(phase!=='home'&&phase!=='parent')home();else hush();if(ctx?.state==='running')ctx.suspend().catch(()=>{})}
+function suspend(){if(phase==='worlds'){window.NicoleWorlds?.suspend();leave();phase='home';if(ctx?.state==='running')ctx.suspend().catch(()=>{});return}if(phase!=='home'&&phase!=='parent')home();else hush();if(ctx?.state==='running')ctx.suspend().catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase!=='parent')suspend()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&phase==='home'&&document.querySelector('.map14,.universe14,.end14'))home()});
 window.addEventListener('pageshow',e=>{if(e.persisted&&phase==='home'&&document.querySelector('.map14,.universe14,.end14'))home()});

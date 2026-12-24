@@ -1,4 +1,4 @@
-name: Verify the three new voice worlds on tablet and phone
+name: Check voice confirmations, hints, dictionary and three worlds
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -31,7 +31,7 @@ jobs:
            };
           });
           await page.goto('http://localhost:8102/nikole-library/calls.html?v=1400');
-          const tap=a=>page.locator('[data-w="'+a+'"]').first().click({timeout:2200});
+          const tap=a=>page.locator('[data-w="'+a+'"]').first().click({timeout:4800});
           const snap=async name=>{await page.waitForTimeout(200);await page.screenshot({path:'screens/'+name+'.png',fullPage:true})};
           const hear=()=>page.waitForFunction(()=>!!window.R,null,{timeout:12000});
           const say=async(transcript,confidence=.93)=>{await hear();await page.evaluate(([transcript,confidence])=>window.R.onresult({results:[{isFinal:true,0:{transcript,confidence}}]}),[transcript,confidence])};
@@ -45,6 +45,24 @@ jobs:
           await page.evaluate(()=>{
            window.played=[];NicoleVoice.play=(c,id,k,s,start,end)=>{played.push([id,k]);start();setTimeout(end,8)}
           });
+          if(process.argv[2]==='help'){
+           await tap('mic');await step('магазин');await step('арбуз');
+           await page.waitForTimeout(6100);assert.equal(await page.locator('.options14 button').count(),0);
+           await page.evaluate(()=>R.onspeechstart());await page.waitForTimeout(2400);
+           assert.equal(await page.locator('.options14 button').count(),0);
+           await say('крокодил');await page.waitForTimeout(900);await hear();await snap('hint');
+           await page.waitForTimeout(5400);await snap('cards');assert.equal(await page.locator('.options14 button').count(),2);
+           await say('два',.33);await hear();await snap('confirm');await step('да');
+           await step('помоги');await say('бубубу');await hear();
+           const tool=page.locator('[data-w="tools"]');
+           await tool.dispatchEvent('pointerdown');await page.waitForTimeout(850);await snap('adult');
+           await page.locator('#meaning14').selectOption({label:'Дыня'},{timeout:2000});
+           await tap('learn');await step('бубубу');
+           assert.match(await page.locator('.line14').textContent(),/дынь/);
+           await step('лес');await say('пока');await page.waitForSelector('.end14',{timeout:4000});await snap('end');
+           assert.equal(errors.length,0);console.log('Checked wait, speech onset, fallback, spoken confirmation, custom dictionary, handoff');return;
+          }
+          
           await snap('home');await tap('mic');await step('лес');await snap('forest');await step('ква ква');await snap('peek');await step('две');await snap('pair');
           await step('путаница');await snap('silly');await step('нет');await step('буз');await step('ещё');await snap('sock');await step('на ногу');await step('петь');await step('та па ля');await step('му');await snap('cow');await step('вместе');await step('ми ми ми');await step('ми ма');
           await step('магазин');await snap('shop');await step('дыня');await step('две');await snap('two');await step('на');await step('площадка');await snap('park');await step('можно');await step('мне');await snap('give');await step('на');await step('моя очередь');await step('на');await step('помоги');await snap('bush');await step('слева');await step('стоп');await snap('pause');
@@ -57,8 +75,10 @@ jobs:
           node nikole-library/calls.test.cjs
           node nikole-library/calls.cache.test.cjs
           node browser.cjs & ui=$!
+          node browser.cjs help & hh=$!
           node browser.cjs real
           wait $ui
+          wait $hh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

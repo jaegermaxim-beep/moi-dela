@@ -19,7 +19,7 @@ window.NicoleWorlds=(()=>{
   epoch++;close();clearTimeout(hold);clearTimeout(promptTimer);tasks.forEach(clearTimeout);tasks=[];
   waiting=false;busy=false;confirming='';V.stop();F.stop();$('.scene14')?.classList.remove('talk');
  }
- function leave(){if(!open)return;cancel();open=false;screen='';adult=false;state=null;env.remote.offer('Ожидаем звонок')}
+ function leave(){if(!open)return;cancel();open=false;screen='';adult=false;state=null;lastMiss='';env.remote.offer('Ожидаем звонок')}
  const icon=k=>env.icon(k);
  function bar(){
   return '<div class="wbar">'+btn('home','К мирам',icon('back'))+'<b>'+names[state.world]+'</b>'+btn('tools','Для взрослых, удерживайте',icon('parent'))+'</div>';
@@ -101,9 +101,11 @@ window.NicoleWorlds=(()=>{
   if(screen!=='game'||!waiting)return;
   hasHelp=true;const s=state;
   const list=only||G.choices(s);
-  $('.options14').innerHTML=list.map(a=>btn('card:'+a,G.labels[a]||'Повторить',Art.picture(a,s)+'<small>'+label(a)+'</small>',a===modelled?'suggest14':'')).join('');
+  $('.options14').innerHTML=list.map(a=>btn('card:'+a,G.labels[a]||'Повторить',Art.picture(a.split(':')[0],s)+'<small>'+label(a)+'</small>',a===modelled?'suggest14':'')).join('');
  }
  function label(a){
+  if(a.includes(':'))return a.startsWith('echo:')?a.slice(5):G.labels[a.split(':')[0]];
+  if(a==='double')return 'Два прыжка';
   if(a==='one'||a==='two'){
    const female=state.world==='forest'||['melon','pear'].includes(state.item);
    return a==='one'?(female?'Одна':'Один'):(female?'Две':'Два');
@@ -112,6 +114,7 @@ window.NicoleWorlds=(()=>{
   return G.labels[a]||'Повторить';
  }
  function waitTurn(afterHint){
+  clearTimeout(promptTimer);
   busy=false;waiting=true;
   if(!afterHint)hasHelp=false;
   if(state.mode==='quiz')caption(({water:'Это банан?',foot:'Носок на ушко?',two:'Я одна?'})[state.answer]);
@@ -122,7 +125,8 @@ window.NicoleWorlds=(()=>{
   if(state.mode==='count'&&state.count===2)caption('Теперь нас две!');
   if(state.mode==='invite')caption('Позовём подружку?');
   if(state.mode==='search')caption('Где мяч?');
-  if(state.mode==='echo'&&!state.echo)caption('Спой, я повторю!');
+  if(state.mode==='train')caption(G.tunes[state.level]);
+  if(state.mode==='echo'&&!state.echo&&!current.guest)caption('Спой, я повторю!');
   env.remote.offer(names[state.world],G.choices(state).map(k=>['world:'+k,label(k)]).concat([['stop','Стоп'],['bye','Пока']]));
   status(micOn?'Слушаю…':'Можно включить микрофон или выбрать картинку');
   if(!micOn||state.mode==='pause'||state.mode==='travel')showChoices();
@@ -157,15 +161,15 @@ window.NicoleWorlds=(()=>{
   if(!micOn&&!env.allow())return;
   micOn=!micOn;failures=0;close();micLabel();
   if(!micOn){
-   status('Микрофон выключен');if(screen==='game'&&waiting)showChoices();
+   confirming='';status('Микрофон выключен');if(screen==='game'&&waiting)showChoices();
   }else{
    env.context();
-   if(waiting&&!confirming){if(screen==='game'){$('.options14').replaceChildren();waitTurn(false)}else listen()}
+   if(waiting){if(screen==='game'&&!confirming){$('.options14').replaceChildren();waitTurn(false)}else listen()}
    else status('Слушаю после реплики');
   }
  }
  function listen(){
-  if(!open||!waiting||busy||rec||adult||!micOn||document.hidden||confirming)return;
+  if(!open||!waiting||busy||rec||adult||!micOn||document.hidden)return;
   env.sessionType('auto');
   let r;
   function valid(){return open&&rec===r&&waiting&&!adult}
@@ -179,7 +183,7 @@ window.NicoleWorlds=(()=>{
   }
   try{
    r=rec=new env.recognizer();r.lang='ru-RU';r.interimResults=false;r.continuous=false;r.maxAlternatives=1;
-   r.onstart=()=>{if(valid()){micLabel();status(screen==='map'?'Лес, магазин или площадка?':hasHelp?'Слушаю. Можно и показать.':'Слушаю…')}};
+   r.onstart=()=>{if(valid()){micLabel();status(confirming?'Верно? Да или нет?':screen==='map'?'Лес, магазин или площадка?':hasHelp?'Слушаю. Можно и показать.':'Слушаю…')}};
    r.onspeechstart=()=>{if(valid())hearing=true};
    r.onspeechend=()=>{if(valid())status('Секундочку…')};
    r.onend=()=>failure(false,true);r.onnomatch=()=>failure(false,true);
@@ -189,10 +193,21 @@ window.NicoleWorlds=(()=>{
     const item=e.results[e.resultIndex||0];if(!item?.isFinal)return;
     const {transcript,confidence}=item[0];close();micLabel();failures=0;
     const a=G.parse(transcript,env.settings.aliases,state||{});
+    if(confirming){
+     const previous=confirming;
+     if(a==='yes'||a===previous)return handle(previous);
+     if(a==='no'){confirming='';modelled='';$('.options14').replaceChildren();waitTurn(true);return}
+     if(!a||!G.move(state,a)){retry=setTimeout(listen,400);return}
+     confirming='';modelled='';$('.options14').replaceChildren();
+    }
     const legal=screen==='game'&&a&&G.move(state,a);
     if(legal&&!['stop','bye','no'].includes(a)&&(env.settings.verify||!Number.isFinite(confidence)||confidence<.67)){
      confirming=a;modelled=a;status('Верно?');caption(G.labels[a]||a.split(':')[1]||'Повторить?');
-     showChoices([a,'no']);return;
+     showChoices([a,'no']);
+     const model=G.models[a.split(':')[0]]||(a.startsWith('echo:')?a.slice(5):'Покажешь?');
+     waiting=false;busy=true;
+     say([model],()=>{busy=false;waiting=true;if(micOn){status('Верно? Да или нет?');delay(200,listen)}else showChoices()});
+     return;
     }
     if(!handle(a)){
      lastMiss=G.norm(transcript).slice(0,32);status('Я слушаю. Попробуй ещё раз.');retry=setTimeout(listen,400);
@@ -232,7 +247,7 @@ window.NicoleWorlds=(()=>{
    const k=a.slice(a.indexOf(':')+1);
    if(confirming){
     if(k===confirming)return handle(k);
-    if(k==='no'){confirming='';modelled='';$('.options14').replaceChildren();waitTurn(true)}
+    if(k==='no'){close();confirming='';modelled='';$('.options14').replaceChildren();waitTurn(true)}
     return;
    }
    if(a.startsWith('obj:')&&micOn&&!hasHelp&&state.mode!=='travel'){
@@ -249,5 +264,5 @@ window.NicoleWorlds=(()=>{
   app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-w="tools"]'))coach()});
   for(const ev of ['pointercancel','pointerup','pointerleave'])app.addEventListener(ev,()=>clearTimeout(hold));
  }
- return {map,bind,leave,answer:a=>{if(!open||!state)return false;handle(a.replace(/^world:/,''));return true}};
+ return {map,bind,leave,suspend:()=>{micOn=false;leave()},answer:a=>{if(!open||!state)return false;handle(a.replace(/^world:/,''));return true}};
 })();
