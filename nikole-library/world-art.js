@@ -48,7 +48,7 @@ window.WorldArt=(()=>{
     if(s.answer==='water')html+=prop('question14',fruits.water,'water');
     if(s.answer==='foot'){
      const atFoot=m==='correct';
-     html+=prop('question14',atFoot?'🦶':'👂','foot')+prop('sock14 '+(atFoot?'foot14':''),sock,'foot');
+     html+=prop('question14','<span style="font-size:min(15cqw,17cqh)">'+(atFoot?'🦶':'👂')+'</span>','foot')+prop('sock14 '+(atFoot?'foot14':''),sock,'foot');
     }
     html+=prop('mark14',m==='correct'?'✨':'?');
    }

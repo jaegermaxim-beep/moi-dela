@@ -1,4 +1,4 @@
-name: Test reviewed voices, branched calls and three worlds 15.0
+name: Verify release 15.0, recorded voices and animal names
 on:
   push:
     branches: [nicole-7-0-russian-audio]

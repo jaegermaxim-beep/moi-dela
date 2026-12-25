@@ -28,9 +28,8 @@ let settings={daily:[0,5,4],sessions:0,child:true,mode:"auto",focus:"",waitMs:0,
 try{const prior=JSON.parse(localStorage.getItem(prefsKey)||'{}');Object.assign(settings,prior);if(!prior.mode&&prior.level===1)settings.mode='phrase'}catch{}
 function save(){try{localStorage.setItem(prefsKey,JSON.stringify(settings))}catch{notify('Настройки доступны только до закрытия страницы.')}}
 let ctx,activeTone=[],phase,who,idx,turn,seq=0,timers=[];
-let cam,camSeq=0,currentUrl,previewUrl,voice,playing,cacheDB;
+let cam,camSeq=0,currentUrl,previewUrl,playing,cacheDB;
 let prev=-1,lastItem=null;
-const synth=window.speechSynthesis;
 const recorded=window.NicoleVoice;
 let reading=false;
 function checkSound(){
@@ -69,7 +68,6 @@ function hush(){
  recorded?.stop();reading=false;
  seq++;timers.forEach(clearTimeout);timers=[];closeMic();
  activeTone.forEach(o=>{try{o.stop()}catch{}});activeTone=[];
- if(voice){voice.onend=voice.onerror=null;voice=null;try{synth.cancel()}catch{}}
  if(playing){playing.onended=playing.onerror=null;playing.pause();playing.removeAttribute('src');playing.hidden=true;playing=null}
  if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl=null}
  if($('.caller .portrait'))$('.caller .portrait').style.visibility='';
@@ -430,9 +428,8 @@ function specialAnswer(raw){
  if(is('ага|да да|ага да|угу|конечно|ja klar|да папа|папа да|мама да|да мама|да зайчик|да хочу|давай да|ja bitte|ja gerne|да еще раз|еще да|хочу еще раз'))return choose('Да')||choose('Ещё')||(/Дашь/.test(turn.line)?choose('На'):'');
  if(invite)return '';
  if(!game&&!teaching){
-  if(choose('Ещё')&&is('да|да хочу|хочу|давай|ja|yes|спрячь еще|еще разок'))return choose('Ещё');
+  if(who.id===6&&idx===3&&is('спрячь еще|спрячь еще раз'))return choose('Ещё');
 
-  if(who.id===7&&choose('Сядь')&&is('нет|не хочу|неа|nein|no'))return 'no';
  }
  if(turn.tune===0&&W.norm(M.pieces[who.id][1])===x)return 'verse';
  if(turn.tune!==undefined)return '';
@@ -696,6 +693,17 @@ function listen(){
  }catch{failed('Микрофон недоступен. Можно показать.')}
 }
 function interpret(raw){
+ // Strip only a matching name, and only in that animal's story.
+ if(!paused&&!game&&!teaching&&!invite&&(who.id===6||who.id===7)){
+  const name=who.id===6?'(?:совушка|сова|совка)':'(?:птичка тяп тяп|тяп тяп|птичка|птица)';
+  const words=W.norm(raw);
+  if(who.id===6&&idx===0&&/^(угу|у у|у у у|ух ух|совушка|сова)$/.test(words))return 'pick0';
+  if(who.id===7&&idx===0&&/^(лети|полетели|давай летать|летим|тяп тяп лети)$/.test(words))return 'pick0';
+  const short=words.replace(new RegExp('^'+name+' | '+name+'$','g'),'');
+  if(short&&short!==words)raw=short;
+  if(who.id===7&&idx===3&&/^еще( раз)?$/.test(short))return 'pick0';
+  if(who.id===7&&idx===5&&/^(пой|петь|спой|ты пой|тяп тяп)$/.test(short))return 'pick1';
+ }
  if(!paused&&!game&&!teaching&&!invite&&who.id===6){
   const words=W.norm(raw);
   if((/звезд/.test(words)&&lastItem==='🌙'||/лун/.test(words)&&lastItem==='⭐')&&[2,4].includes(idx))return '';
@@ -1038,40 +1046,24 @@ function speak(line,done,key,speaker=who.id,onVoice){
  let settled=false;
  function finish(){
   if(settled||seq!==token)return;settled=true;reading=false;
-  if(voice){voice.onend=voice.onerror=null;voice=null}
   if(playing){playing.onended=playing.onerror=null;playing.pause();playing.hidden=true;playing=null;$('.portrait').style.visibility=''}
   done();
  }
  function builtIn(){
   if(token!==seq||settled)return;
   if(!settings.volume){startVisual();$('#guide').textContent='Звук выключен';after(duration,finish);return}
-  if(!recorded)return systemVoice();
+  if(!recorded)return noSound();
   const guide=$('#guide'),previous=guide.textContent;
   guide.textContent='Загружаю голос…';
   const variant=speaker>=60&&speaker<70&&line.split('-').length===3&&U.songs.indexOf(line)<16&&(idx===5?duetState.end:duetState.visit%2);
-  recorded.play(context(),speaker,variant?'~'+line:line,settings.pace,()=>{startVisual();guide.textContent=previous;if(speaker>=60&&speaker<70)notes10(line,variant);if(((speaker===22&&turn.tune===0)||(speaker===23&&turn.verse===0))&&line===turn.line)beat()},finish,systemVoice);
+  recorded.play(context(),speaker,variant?'~'+line:line,settings.pace,()=>{startVisual();guide.textContent=previous;if(speaker>=60&&speaker<70)notes10(line,variant);if(((speaker===22&&turn.tune===0)||(speaker===23&&turn.verse===0))&&line===turn.line)beat()},finish,noSound);
  }
- function systemVoice(){
+ function noSound(){
   if(token!==seq||settled)return;
-  startVisual();$('#guide').textContent='Системный голос';
-  function noSound(){
-   if(token!==seq||settled)return;
-   $('#guide').textContent='Нет звука. Нажмите «Повторить»';
-   notify('Запись недоступна. Проверьте интернет и нажмите круглую стрелку.');
-   after(duration,finish);
-  }
-  if(!synth){noSound();return}
-  try{
-   const u=new SpeechSynthesisUtterance(line);voice=u;u.lang='ru-RU';u.pitch=1.04;u.rate=.86*settings.pace;
-   const choices=synth.getVoices().filter(x=>/^ru(-|_|$)/i.test(x.lang)&&x.localService!==false);
-   const local=choices.find(x=>/^(Милена|Milena|Катя|Katya|Алёна|Alena|Татьяна|Tatiana)( |$)/i.test(x.name));
-   if(!local)return noSound();
-   u.voice=local;
-   u.onend=finish;
-   u.onerror=noSound;
-   synth.speak(u);
-   after(duration+4400,()=>{if(!settled){u.onend=u.onerror=null;synth.cancel();noSound()}});
-  }catch{noSound()}
+  startVisual();
+  $('#guide').textContent='Нет звука. Нажмите «Повторить»';
+  notify('Запись недоступна. Проверьте интернет и нажмите круглую стрелку.');
+  after(duration,finish);
  }
  if(!key||!settings.volume){builtIn();return}
  media(key).then(blob=>{

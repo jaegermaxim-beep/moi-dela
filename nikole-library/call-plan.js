@@ -54,7 +54,7 @@ window.NicolePlan=(()=>{
    case 'На':return [row('У тебя мяч. Дашь мне?','⚽',option('На','🫴','Спасибо!',1,'take')),again('Ещё разок?','⚽','Лови ещё!',0,'give')];
    case 'Я':return [row('Мы играем. Кто с нами?','⚽',option('Я','🙋','И ты с нами! Лови!',1,'give')),game[1],game[2]];
    case 'Всё':return [row('Ещё или всё?','🐾',option('Ещё','🐾','Топ-топ-топ!',0,'run'),finish)];
-   case 'Ещё':return [again('Спрятать ещё раз?','🍎','Ку-ку',1,'hide'),row('Ищи','🍎',option('Я','🙋','Ку-ку! Я тут!',0,'peek'))];
+   case 'Ещё':return [again('Спрятать ещё раз?','🍎','Ку-ку',1,'hide'),row('Ищи','🍎',option('Там','👆','Ку-ку! Я тут!',0,'peek'))];
   }
  }
  const keys=Object.keys(paths);

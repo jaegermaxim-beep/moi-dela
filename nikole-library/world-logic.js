@@ -175,7 +175,7 @@ window.WorldGame=(()=>{
    if(s.mode==='fix'&&a==='no')return go('free',['Хорошо, не будем.']);
    return go('fix',['Покажешь?'],'wonder');
   }
-  if(a==='no')return go('free',['Хорошо, не будем.']);
+  if(a==='no'){s.last='';return go('free',['Хорошо, не будем.'])}
   if(a==='mix'){
    s.answer=['water','foot','two'][s.quiz++%3];if(s.answer==='two')s.count=2;
    return go('quiz',[{water:'Банан',foot:'Носок на ушко!',two:'Одна'}[s.answer]],'silly');
@@ -205,7 +205,7 @@ window.WorldGame=(()=>{
    s.count=a==='one'?1:2;s.last='friend';
    return go(s.count===1?'solo':'count',s.count===1?['Одна']:was===2?['Две','Ква-ква!']:['Ещё одна! Теперь их две!'],'friends',{join:was===1&&s.count===2});
   }
-  if(a==='hide'||a==='look'){s.count=1;return go('hidden',['Ку-ку! Я тут!'],'peek')}
+  if(a==='hide'||a==='look'){s.last='hide';s.count=1;return go('hidden',['Ку-ку'],'peek')}
   if(['sleep','wake','come'].includes(a))s.last=a;
   if(a==='sleep')return go('sleep',['Тише…','Баю-бай.'],'sleep');
   if(a==='wake')return go('free',['Уже встаю!'],'wake');
@@ -247,7 +247,7 @@ window.WorldGame=(()=>{
   }
   if(a==='give'&&s.mode==='amount')return say([s.item==='melon'?'Сколько дынь? Одна или две?':'Сколько арбузов? Один или два?']);
   if((a==='yes'||a==='more')&&s.mode==='offer')a='two';
-  if(s.mode==='offer'&&a==='no')return go('keep',[s.item==='melon'||s.item==='pear'?'Оставим одну.':'Хорошо, оставим один.'],'basket');
+  if(s.mode==='offer'&&a==='no')return go('keep',[s.item==='apple'?'Хорошо, не будем.':s.item==='melon'||s.item==='pear'?'Оставим одну.':'Хорошо, оставим один.'],'basket');
   if(a==='no'&&s.order.length)return go('keep',['Хорошо, не будем.'],'basket');
   if((a==='yes'||a==='help')&&s.mode==='heavy')return go('share',['Спасибо!','А мне? Дашь кусочек?'],'lift');
   if((a==='yes'&&s.mode==='share'||a==='take'&&['share','thanks'].includes(s.mode))){

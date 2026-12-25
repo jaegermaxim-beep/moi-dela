@@ -5,9 +5,9 @@ window.NicoleWorlds=(()=>{
  let current,waiting=false,hasHelp=false,modelled='',promptTimer,retry,recognitionTimer,failures=0,hearing=false;
  let tasks=[],confirming='',lastMiss='',adult=false,hold=0;
  const btn=(w,label,html,c='')=>'<button class="'+c+'" data-w="'+w+'" aria-label="'+label+'">'+html+'</button>';
- const steps={forest:['Прыгни вместе с папой!','Покажите один прыжок и подождите. Пусть Николь сама попросит ещё или покажет два пальца.','Прыгай'],
- shop:['Откроем магазин на столе?','Положите рядом два фрукта. Пусть Николь попросит один и решит, нужен ли второй.','Дай мне'],
- park:['Теперь поиграем в мяч!','Покатите Николь настоящий мяч. Подождите, пока она сама захочет вернуть его или попросить ещё.','Дай мяч!']};
+ const steps={forest:['Прыгни вместе с папой!','Покажите один прыжок и подождите. Пусть Николь сама попросит ещё или покажет два пальца.'],
+ shop:['Откроем магазин на столе?','Положите рядом два фрукта. Пусть Николь попросит один и решит, нужен ли второй.'],
+ park:['Теперь поиграем в мяч!','Покатите Николь настоящий мяч. Подождите, пока она сама захочет вернуть его или попросить ещё.']};
  const tips={forest:'Прыгай · Ещё · Подружка · Путаница · Петь · Вместе · Спать · Вставай · Ам · Иди сюда',shop:'Арбуз · Дай дыню · Два арбуза · Ещё · На · Помоги',park:'Привет · Можно · Я тоже · Моя очередь · Дай мяч · На · Помоги'};
  function delay(ms,f){const id=epoch;tasks.push(setTimeout(()=>{if(id===epoch)f()},ms))}
  function close(){
@@ -88,7 +88,7 @@ window.NicoleWorlds=(()=>{
   env.remote.offer(names[state.world],[['stop','Стоп'],['bye','Пока']]);
   mount(r);
   if(state.mode==='end'){
-   say(['Теперь твоя очередь!',steps[state.world][2],...r.lines],finish);return
+   say(r.lines,finish);return
   }
   perform(r,()=>waitTurn(false));
  }
