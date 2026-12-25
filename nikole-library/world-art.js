@@ -46,7 +46,10 @@ window.WorldArt=(()=>{
    if(m==='sleep')html+=prop('zzz14','Z z z','wake');
    if(quiz){
     if(s.answer==='water')html+=prop('question14',fruits.water,'water');
-    if(s.answer==='foot')html+=prop('sock14 '+(pair?'pairSock14 ':'')+(m==='correct'?'foot14':''),sock,'foot');
+    if(s.answer==='foot'){
+     const atFoot=m==='correct';
+     html+=prop('question14','<span style="font-size:min(15cqw,17cqh)">'+(atFoot?'🦶':'👂')+'</span>','foot')+prop('sock14 '+(atFoot?'foot14':''),sock,'foot');
+    }
     html+=prop('mark14',m==='correct'?'✨':'?');
    }
    if(guest)html+=prop('guest14',A.portrait(guest==='dog'?4:2));

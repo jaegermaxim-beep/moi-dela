@@ -11,13 +11,8 @@ global.localStorage={getItem:()=>JSON.stringify(defaults),setItem:(k,v)=>saved=v
 global.requestAnimationFrame=()=>1;global.cancelAnimationFrame=()=>{};
 global.confirm=()=>true;
 global.SpeechRecognition=class{start(){mic=this;this.onstart()}abort(){mic=null}};
-const voices=Array.from({length:11},(_,i)=>({...require('./speech71/'+i+'.json'),...require('./speech80/'+i+'.json'),...require('./speech90/'+i+'.json')}));
-for(let i=0;i<3;i++){voices[50+i]=require('./duet10/'+i+'.json');voices[60+i]=require('./duet10/song'+i+'.json')}
-for(let i of [0,1,3])voices[70+i]=require('./pond11/'+i+'.json');
-for(let i=0;i<4;i++)voices[80+i]=require((i<2?'./party12/':'./party13/')+i+'.json');
-voices[22]=require('./music80.json');voices[23]=require('./music90.json');
 require('./call-forest.js');
-voices[94]=require('./forest13.json');
+const voices=require('./cast.test.cjs');
 NicoleForest.start=()=>{}; // actual SVG rendering covered by browser simulation
 let playTask;
 global.NicoleVoice={warm(){},stop(){clearTimeout(playTask)},play(ctx,id,line,pace,start,end){assert(voices[id][line]||voices[10][line],'missing audio '+id+' '+line);spoken.push([id,line]);start();playTask=setTimeout(end,90)}};
@@ -52,21 +47,49 @@ assert.equal(NicoleWords.parse('на',NicoleCalls[1].turns[1].options),'pick0');
 assert.equal(NicoleWords.parse('моё слово',NicoleCalls[8].turns[0].options,[{form:'моё слово',target:'Да'}]),'pick0');
 
 for(const who of NicoleCalls){
- await begin(who.id);await tap('demo');await waiting();assert.equal(get().idx,0);
- for(let idx=0;idx<who.turns.length;idx++){
-  const t=who.turns[idx];assert.equal(get().idx,idx);
+ const routes=new Map([[0,[]]]);
+ for(const [idx,route] of routes){
+  const t=who.turns[idx];assert(t,who.name+' '+idx);
+  for(const [k,opt] of t.options.entries()){
+   if(Number.isInteger(opt.to)&&!routes.has(opt.to))routes.set(opt.to,[...route,k]);
+  }
+ }
+ assert.equal(routes.size,who.turns.length,'unreachable '+who.name);
+ await begin(who.id);await tap('demo');await waiting();assert.equal(get().idx,0);await tap('end');
+ for(const [idx,route] of routes){
+  const t=who.turns[idx];
   for(let k=0;k<t.options.length;k++){
+   await begin(who.id);for(const n of route)await pick(n);
+   assert.equal(get().idx,idx);
    let opt=t.options[k];count++;
    await tap('show');await tap('hear'+k);await waiting();assert.equal(get().idx,idx);
-   if(opt.to==='end')continue;
+   if(opt.to==='end'){await tap('pick'+k);await until(()=>get().phase==='end');await tap('home');continue}
    await pick(k);if(opt.to==='pause')assert(get().paused);else assert.equal(get().idx,opt.to);
-   await tap('undo');await waiting();assert.equal(get().idx,idx);assert(!get().paused);
+   await tap('undo');await waiting();assert.equal(get().idx,idx);assert(!get().paused);await tap('end');
   }
-  if(idx===who.turns.length-1){
-   for(let j=0;j<3;j++){await pick();assert.equal(get().idx,t.options[0].to);while(get().idx<idx)await pick()}
-   await tap('pick1');await until(()=>get().phase==='end');await tap('home');
-  }else await pick()
  }
+ const loop=[...routes].find(([i])=>who.turns[i].options.some(o=>Number.isInteger(o.to)&&o.to<=i));
+ assert(loop);
+ for(let j=0;j<3;j++){
+  const [idx,route]=loop;await begin(who.id);for(const n of route)await pick(n);
+  const k=who.turns[idx].options.findIndex(o=>Number.isInteger(o.to)&&o.to<=idx);
+  await pick(k);assert.equal(get().idx,who.turns[idx].options[k].to);await tap('end')
+ }
+}
+for(const [id,path] of [
+ [6,[['угу',1],['звёздочку',2],['совушка, помоги',4],['ищи',5],['спрячься',7],['иди',1],['луну',2],['там',3],['пой',6],['спи',8],['сова вставай',1]]],
+ [7,[['тяп тяп лети',1],['к солнышку',4],['птичка сядь',5],['я',6],['ля ля',7],['лети',1],['к радуге',2],['выше',4],['сядь',5],['ты',7],['ещё',5]]],
+ [3,[['мяу',1],['дай',2],['ищи',4],['там',5],['да',2]]],
+ [4,[['да',1],['к дереву',2],['стой',3],['прыг',5],['стой',3]]],
+ [5,[['привет',1],['да',2],['можно',3],['ты',6],['дай',4]]]
+]){
+ await begin(id);await tap('mic');
+ for(const [word,n] of path){
+  assert.equal(get().interpret('трактор'),'');
+  assert.equal(get().interpret('не надо лететь'),'');
+  await say(word);await waiting();assert.equal(get().idx,n,id+' '+word+' '+get().turn.line)
+ }
+ await tap('end');
 }
 console.log(count,'choices tested plus every demo, undo and 30 repeats');
 await begin(8);await tap('mic');await say('Hallo');await waiting();assert.equal(get().idx,0);
@@ -229,7 +252,7 @@ for(const [k,d] of Object.entries(V.deck)){
 }
 await play('mine');await tap('mic');await say('нет');await waiting();assert.equal(get().idx,1);assert(!get().paused);await tap('end');
 await play('echo1');await tap('mic');
-for(const phrase of ['Кап-кап!','Кап-кап! Вода!','Вода капает!']){
+for(const phrase of ['Кап-кап!','Кап-кап! Дождик.','Капает дождик!']){
  await say('кап кап');await waiting();assert(spoken.slice(-2).some(x=>x[1]===phrase))
 }
 await tap('end');

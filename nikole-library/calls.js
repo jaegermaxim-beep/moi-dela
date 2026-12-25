@@ -28,9 +28,8 @@ let settings={daily:[0,5,4],sessions:0,child:true,mode:"auto",focus:"",waitMs:0,
 try{const prior=JSON.parse(localStorage.getItem(prefsKey)||'{}');Object.assign(settings,prior);if(!prior.mode&&prior.level===1)settings.mode='phrase'}catch{}
 function save(){try{localStorage.setItem(prefsKey,JSON.stringify(settings))}catch{notify('Настройки доступны только до закрытия страницы.')}}
 let ctx,activeTone=[],phase,who,idx,turn,seq=0,timers=[];
-let cam,camSeq=0,currentUrl,previewUrl,voice,playing,cacheDB;
+let cam,camSeq=0,currentUrl,previewUrl,playing,cacheDB;
 let prev=-1,lastItem=null;
-const synth=window.speechSynthesis;
 const recorded=window.NicoleVoice;
 let reading=false;
 function checkSound(){
@@ -69,7 +68,6 @@ function hush(){
  recorded?.stop();reading=false;
  seq++;timers.forEach(clearTimeout);timers=[];closeMic();
  activeTone.forEach(o=>{try{o.stop()}catch{}});activeTone=[];
- if(voice){voice.onend=voice.onerror=null;voice=null;try{synth.cancel()}catch{}}
  if(playing){playing.onended=playing.onerror=null;playing.pause();playing.removeAttribute('src');playing.hidden=true;playing=null}
  if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl=null}
  if($('.caller .portrait'))$('.caller .portrait').style.visibility='';
@@ -197,7 +195,7 @@ function oldCalls(){
  show('<div class="directory studio10"><nav><a href="./">'+icon('back')+'Сказки</a><div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
  btn('home','Три мира','back','',true)+'<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div></header>'+
  '<div class="friends">'+U.stories.map((s,i)=>'<button class="friend" style="--hue:'+all[i].color+';--delay:-'+i*.45+'s" data-do="duet'+i+'"><div class="frame">'+art.portrait(i)+'<span class="dial">'+icon('phone')+'</span></div><div class="title10"><b>'+all[i].name+'</b><small>'+(['Лодочка · Песенка','Лягушка · Песенка','Праздник · Песенка'][i]||s.title)+'</small></div></button>').join('')+'</div>'+
- '<footer>'+btn('archive','Все друзья и игры','stars','',true)+'<small>Версия 14.0</small></footer></div>');
+ '<footer>'+btn('archive','Все друзья и игры','stars','',true)+'<small>Версия 15.0</small></footer></div>');
 }
 function startDuet(){
  duetState={pond:Pond.initial(who.id),visit:0,level:settings.duetLevel??1,path:0,end:0,soft:false,hits:0,extra:'',lang:'ru-RU'};
@@ -254,7 +252,7 @@ function archive(){
  show('<div class="directory"><nav>'+btn('home','Песенки','back','',true)+'<div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
  btn('home','Три мира','back','',true)+'<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div><div class="voiceButtons">'+btn('check','Проверить голос','sound','testVoice',true)+btn('incoming','Кто мне звонит?','phone','primary',true)+'</div></header>'+
  '<div class="gameRow">'+suggested()+'<button class="choir" data-do="concert"><span>♫</span> Споём</button><button class="choir newGames" data-do="games"><span>🪄</span> Игры</button></div><div id="concertList" hidden></div><div class="friends">'+all.map(a=>'<button class="friend" style="--hue:'+a.color+';--delay:-'+a.id*.45+'s" data-do="dial'+a.id+'" aria-label="Позвонить · '+a.name+'"><div class="frame">'+art.portrait(a.id)+'<span class="dial">'+icon('video')+'</span></div><b>'+a.name+'</b></button>').join('')+'</div>'+
- '<div class="smallNote">'+icon('safe')+'Версия 14.0 · Микрофон и камера включаются только по вашему выбору</div></div>');
+ '<div class="smallNote">'+icon('safe')+'Версия 15.0 · Микрофон и камера включаются только по вашему выбору</div></div>');
 }
 function caller(){
  return '<div class="caller">'+art.portrait(who.id)+'<video class="actorVideo" playsinline hidden></video><div class="prop"></div><div id="pond11"></div></div>';
@@ -429,6 +427,10 @@ function specialAnswer(raw){
  if(paused)return '';
  if(is('ага|да да|ага да|угу|конечно|ja klar|да папа|папа да|мама да|да мама|да зайчик|да хочу|давай да|ja bitte|ja gerne|да еще раз|еще да|хочу еще раз'))return choose('Да')||choose('Ещё')||(/Дашь/.test(turn.line)?choose('На'):'');
  if(invite)return '';
+ if(!game&&!teaching){
+  if(who.id===6&&idx===3&&is('спрячь еще|спрячь еще раз'))return choose('Ещё');
+
+ }
  if(turn.tune===0&&W.norm(M.pieces[who.id][1])===x)return 'verse';
  if(turn.tune!==undefined)return '';
  if(is('ку ку|куку|вот я|тут я|вот я тут|да я тут|я вот тут|я здесь|я тут|ку ку я тут|hier bin ich|da bin ich')&&choose('Тут'))return choose('Тут');
@@ -691,6 +693,21 @@ function listen(){
  }catch{failed('Микрофон недоступен. Можно показать.')}
 }
 function interpret(raw){
+ // Strip only a matching name, and only in that animal's story.
+ if(!paused&&!game&&!teaching&&!invite&&(who.id===6||who.id===7)){
+  const name=who.id===6?'(?:совушка|сова|совка)':'(?:птичка тяп тяп|тяп тяп|птичка|птица)';
+  const words=W.norm(raw);
+  if(who.id===6&&idx===0&&/^(угу|у у|у у у|ух ух|совушка|сова)$/.test(words))return 'pick0';
+  if(who.id===7&&idx===0&&/^(лети|полетели|давай летать|летим|тяп тяп лети)$/.test(words))return 'pick0';
+  const short=words.replace(new RegExp('^'+name+' | '+name+'$','g'),'');
+  if(short&&short!==words)raw=short;
+  if(who.id===7&&idx===3&&/^еще( раз)?$/.test(short))return 'pick0';
+  if(who.id===7&&idx===5&&/^(пой|петь|спой|ты пой|тяп тяп)$/.test(short))return 'pick1';
+ }
+ if(!paused&&!game&&!teaching&&!invite&&who.id===6){
+  const words=W.norm(raw);
+  if((/звезд/.test(words)&&lastItem==='🌙'||/лун/.test(words)&&lastItem==='⭐')&&[2,4].includes(idx))return '';
+ }
  if(game==='duet'&&!paused)return turn.pond?Pond.match(raw,turn,duetState.pond):U.match(raw,turn);
  if(!paused&&!invite&&askedBall&&object(turn.item)==='⚽'&&V.exact(W.norm(raw),'да|ага|хочу|угу|ja|yes')&&turn.options.some(o=>o.word==='Дай'||o.word==='Я'))return 'pick0';
  const special=specialAnswer(raw);
@@ -800,11 +817,13 @@ function sceneProp(){
   return;
  }
  const normal=!invite&&!game&&!teaching;
- const hiding=normal&&(who.id===1&&idx===3||who.id===6&&idx===2)||!invite&&game==='lesson'&&target.key==='Ещё'&&idx===1;
+ const hiding=normal&&(who.id===1&&idx===3||who.id===6&&[2,7].includes(idx)||who.id===3&&idx===4)||!invite&&game==='lesson'&&target.key==='Ещё'&&idx===1;
  const running=normal&&who.id===4&&idx===2;
  prop(object(turn.item),hiding?'hiddenProp':running?'running':'');
- $('.caller').classList.toggle('hiddenFriend',hiding&&who.id===1);
+ $('.caller').classList.toggle('hiddenFriend',hiding&&(who.id===1||who.id===6&&idx===7));
  $('.caller').classList.toggle('walking',running);
+ if(normal&&who.id===6&&idx===4)prop(object(turn.item),'peek');
+ if(normal&&who.id===6&&idx===8)$('.caller').classList.add('sleep9');
  if(invite)visit();
  if(game==='rain'&&!invite)weather();
 }
@@ -979,7 +998,7 @@ function answerAction(a){
  if(effect==='drops')weather();
  prop(effect==='sing'?'🎵':effect==='hug'?'🧸':effect==='wave'?'👋':!option.keep&&['give','take'].includes(effect)&&(!activity()||['🤲','🫴','🙋','👍','✋'].includes(item))?object(turn.item):item,effect);
  if(game==='rain')weather();
- if(effect==='hide'&&who.id===1)$('.caller').classList.add('duck');
+ if(effect==='hide'&&(who.id===1||option.word==='Спрячься'))$('.caller').classList.add('duck');
  speak(!activity()&&turn.tune===undefined&&(effect==='sing'||effect==='hug')?who.turns[2].options[effect==='sing'?1:0].reply:option.reply,()=>{
   after(520,()=>{idx=option.to;ask(!!turn.commands||activity()?.group==='echo'&&idx>0&&idx<3)});
  },option.act==='again'?null:option.key,turn.verse!==undefined?23:turn.tune!==undefined?22:guest);
@@ -1027,38 +1046,24 @@ function speak(line,done,key,speaker=who.id,onVoice){
  let settled=false;
  function finish(){
   if(settled||seq!==token)return;settled=true;reading=false;
-  if(voice){voice.onend=voice.onerror=null;voice=null}
   if(playing){playing.onended=playing.onerror=null;playing.pause();playing.hidden=true;playing=null;$('.portrait').style.visibility=''}
   done();
  }
  function builtIn(){
   if(token!==seq||settled)return;
   if(!settings.volume){startVisual();$('#guide').textContent='Звук выключен';after(duration,finish);return}
-  if(!recorded)return systemVoice();
+  if(!recorded)return noSound();
   const guide=$('#guide'),previous=guide.textContent;
   guide.textContent='Загружаю голос…';
   const variant=speaker>=60&&speaker<70&&line.split('-').length===3&&U.songs.indexOf(line)<16&&(idx===5?duetState.end:duetState.visit%2);
-  recorded.play(context(),speaker,variant?'~'+line:line,settings.pace,()=>{startVisual();guide.textContent=previous;if(speaker>=60&&speaker<70)notes10(line,variant);if(((speaker===22&&turn.tune===0)||(speaker===23&&turn.verse===0))&&line===turn.line)beat()},finish,systemVoice);
+  recorded.play(context(),speaker,variant?'~'+line:line,settings.pace,()=>{startVisual();guide.textContent=previous;if(speaker>=60&&speaker<70)notes10(line,variant);if(((speaker===22&&turn.tune===0)||(speaker===23&&turn.verse===0))&&line===turn.line)beat()},finish,noSound);
  }
- function systemVoice(){
+ function noSound(){
   if(token!==seq||settled)return;
-  startVisual();$('#guide').textContent='Системный голос';
-  function noSound(){
-   if(token!==seq||settled)return;
-   $('#guide').textContent='Нет звука. Нажмите «Повторить»';
-   notify('Запись недоступна. Проверьте интернет и нажмите круглую стрелку.');
-   after(duration,finish);
-  }
-  if(!synth){noSound();return}
-  try{
-   const u=new SpeechSynthesisUtterance(line);voice=u;u.lang='ru-RU';u.pitch=who.pitch;u.rate=.86*settings.pace;
-   const choices=synth.getVoices().filter(x=>/^ru(-|_|$)/i.test(x.lang)&&x.localService!==false);
-   if(choices.length)u.voice=choices[who.id%choices.length];
-   u.onend=finish;
-   u.onerror=noSound;
-   synth.speak(u);
-   after(duration+4400,()=>{if(!settled){u.onend=u.onerror=null;synth.cancel();noSound()}});
-  }catch{noSound()}
+  startVisual();
+  $('#guide').textContent='Нет звука. Нажмите «Повторить»';
+  notify('Запись недоступна. Проверьте интернет и нажмите круглую стрелку.');
+  after(duration,finish);
  }
  if(!key||!settings.volume){builtIn();return}
  media(key).then(blob=>{
@@ -1093,7 +1098,7 @@ function parents(){
   for(const id of speakers)d.turns.forEach((t,n)=>clips.push(['v9-'+d.key+'-'+id+'-'+n,all[id].name+' · '+d.title+' · '+t.line]));
  }
  clips.sort((a,b)=>Number(!a[1].startsWith('Папа')&&!a[1].startsWith('Мама'))-Number(!b[1].startsWith('Папа')&&!b[1].startsWith('Мама')));
- show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям · 14.0</b></nav>'+
+ show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям · 15.0</b></nav>'+
  '<h2>Сначала слово</h2><section><label class="split">Фрукты, количество и движения<select id="practiceWords">'+options([[1,'Подсказать слово'],[0,'Выбрать сразу']],settings.practiceWords===false?0:1)+'</select></label><p>На детском экране включите микрофон. Касание картинки озвучит слово, затем герой снова слушает. Можно ответить иначе. Если голос не распознан, удерживайте кнопку с ползунками и выберите ответ за ребёнка или используйте пульт. При выключенном микрофоне после паузы можно повторно коснуться той же картинки.</p></section>'+
  '<h2>Время на ответ</h2><section><label class="split">Пауза до картинок<select id="thinkMs">'+options([[6000,'6 секунд'],[9000,'9 секунд'],[12000,'12 секунд'],[3000,'3 секунды'],[0,'Сразу']],settings.thinkMs??6000)+'</select></label><p>В трёх главных звонках отсчёт начинается, когда герой замолкает. При желании включите микрофон. Пока горит зелёный микрофон, Николь может ответить вслух. Если она молчит, появляются картинки и игра ждёт. Взрослый может открыть картинки раньше через инструменты или выбрать ответ на пульте.</p></section>'+
  '<h2>Николь выбирает</h2><section><p>У Коровы Му можно устроить праздник с угощением и концертом. На сцене можно сказать «танцуй», «прыгай» или «спой». Зайчик предлагает лодочку, Червячок — игру с лягушкой. В обоих звонках можно сразу выбрать песенку. Включите микрофон по желанию. Лягушка откликается на «ква-ква». В игре с количеством это не означает «два».</p><p>Если Николь показывает пальцы, подтвердите её выбор в режиме взрослого или на пульте. Игра не распознаёт пальцы камерой. «Eine, eine» вызывает уточнение. Принимаются «одна», «две», «два», «eine» и «zwei», если браузер их распознал. Для немецких ответов можно выбрать DE. Удерживайте картинку, чтобы услышать пример. Ладонь ставит игру на паузу.</p></section>'+

@@ -6,7 +6,7 @@ window.NicoleVoice=(()=>{
  let run=0, source=null, player=null, timeout=0;
  function pack(id){
   if(!packs.has(id)){
-   const p=fetch(id===94?'./forest13.json':id>=80?(id>=82?'./party13/':'./party12/')+(id-80)+'.json':id>=70?'./pond11/'+(id-70)+'.json':id>=50?'./duet10/'+(id>=60?'song':'')+(id%10)+'.json':id===23?'./music90.json':id===22?'./music80.json':'./speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
+   const p=fetch(id===95?'./voice15.json':id===94?'./forest13.json':id>=80?(id>=82?'./party13/':'./party12/')+(id-80)+'.json':id>=70?'./pond11/'+(id-70)+'.json':id>=50?'./duet10/'+(id>=60?'song':'')+(id%10)+'.json':id===23?'./music90.json':id===22?'./music80.json':'./speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11)+'.json').then(r=>{
     if(!r.ok)throw Error('voice pack unavailable');
     return r.json();
    }).catch(e=>{if(packs.get(id)===p)packs.delete(id);throw e});
@@ -14,7 +14,7 @@ window.NicoleVoice=(()=>{
   }
   return packs.get(id);
  }
- function warm(id){pack(id).catch(()=>{});if(id<11){pack(id+11).catch(()=>{});pack(id+33).catch(()=>{})}}
+ function warm(id){if(window.NicoleCast.retired.has(id))return;pack(id).catch(()=>{});if(id<11){pack(id+11).catch(()=>{});pack(id+33).catch(()=>{})}}
  function stop(){
   run++;clearTimeout(timeout);
   cancelAnimationFrame(lipFrame);if(mouth){mouth.classList.remove('sync','roundLip','sealedLip');mouth=null}
@@ -33,10 +33,12 @@ window.NicoleVoice=(()=>{
   const resume=ctx&&ctx.state!=='running'?ctx.resume().catch(()=>{}):null;
   async function start(){
    let encoded,key;
-   for(const candidate of new Set(id>=50||id===22||id===23?[id]:[id,id+11,id+33,10,21,43])){
+   const candidate=window.NicoleCast.source(id,line);
+   if(candidate==null)return fail();
+   {
     if(token!==run)return;
     const bank=await pack(candidate).catch(()=>null);
-    if(bank&&Object.hasOwn(bank,line)){encoded=bank[line];key=candidate;break}
+    if(bank&&Object.hasOwn(bank,line)){encoded=bank[line];key=candidate}
    }
    if(token!==run)return;
    if(!encoded)return fail();

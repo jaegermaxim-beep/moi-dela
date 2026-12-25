@@ -23,7 +23,7 @@ window.NicolePlan=(()=>{
   eat:[2,'🍐','Ням-ням! Пойдём на пикник к корове?','Пикник'],
   ball:[null,'⚽','Поиграем в мяч?','Мяч']
  };
- const own=['Я тут!','Ку-ку! Я тут!','Му! Я корова!','Мяу! Я кошка!','Аф! Я тут!','Пи-пи! Я тут!','Угу! Я тут!','Я тут!','Папа здесь!','Я здесь!'];
+ const own=['Я тут!','Ку-ку! Я тут!','Му! Я корова!','Мяу! Я кошка!','Я тут!','Пи-пи! Я тут!','Угу! Я тут!','Я тут!','Я здесь!','Я здесь!'];
  const option=(word,item,reply,to,act='')=>({word,item,reply,to,act});
  const row=(line,item,...options)=>({line,item,word:options[0].word,options});
  const yesNo=(line,item,to)=>row(line,item,option('Да','👍','Давай!',to,'nod'),option('Нет','✋','Хорошо. Остановимся.','pause'));
@@ -50,11 +50,11 @@ window.NicolePlan=(()=>{
   const game=games.ball;
   switch(key){
    case 'Дай':return n<4?[row('У меня мяч.','⚽',option('Дай','🤲','На, лови!',1,'give')),game[1],game[2]]:
-    [row('У меня мяч. Что будем делать?','⚽',option('Дай','⚽','Давай! Лови!',1,'give')),game[1],game[2]];
+    [row('У меня мяч.','⚽',option('Дай','⚽','Лови!',1,'give')),game[1],game[2]];
    case 'На':return [row('У тебя мяч. Дашь мне?','⚽',option('На','🫴','Спасибо!',1,'take')),again('Ещё разок?','⚽','Лови ещё!',0,'give')];
    case 'Я':return [row('Мы играем. Кто с нами?','⚽',option('Я','🙋','И ты с нами! Лови!',1,'give')),game[1],game[2]];
-   case 'Всё':return [row('Топ-топ! Ещё или всё?','🐾',option('Ещё','🐾','Топ-топ-топ!',0,'run'),finish)];
-   case 'Ещё':return [again('Ку-ку! Спрятаться ещё?','🍎','Прячусь!',1,'hide'),row('Кто меня найдёт?','🍎',option('Я','🙋','Ку-ку! Я тут!',0,'peek'))];
+   case 'Всё':return [row('Ещё или всё?','🐾',option('Ещё','🐾','Топ-топ-топ!',0,'run'),finish)];
+   case 'Ещё':return [again('Спрятать ещё раз?','🍎','Ку-ку',1,'hide'),row('Ищи','🍎',option('Там','👆','Ку-ку! Я тут!',0,'peek'))];
   }
  }
  const keys=Object.keys(paths);
