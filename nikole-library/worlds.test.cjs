@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict');
 global.window=global;
-require('./world-logic.js');require('./world-clips.js');
+require('./world-logic.js');require('./call-cast.js');require('./world-clips.js');
 const G=WorldGame,cache={};
-const paths=id=>id>=80?'party'+(id>=82?13:12)+'/'+(id-80):id>=70?'pond11/'+(id-70):id>=50?'duet10/'+(id>=60?'song':'')+(id%10):id===23?'music90':id===22?'music80':'speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11);
+const paths=id=>id===95?'voice15':id>=80?'party'+(id>=82?13:12)+'/'+(id-80):id>=70?'pond11/'+(id-70):id>=50?'duet10/'+(id>=60?'song':'')+(id%10):id===23?'music90':id===22?'music80':'speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11);
 const check=(line,world)=>WorldClips.resolve(line,world).forEach(([id,l])=>{
  const bank=cache[id]||=require('./'+paths(id)+'.json');
  assert.ok(bank[l]?.length>500,'missing '+id+' '+l)
@@ -47,4 +47,18 @@ for(const [a,w] of Object.entries({jump:'прыгай',high:'высоко',fast:
 for(const [f,a] of [['арбуз','water'],['яблоко','apple'],['грушу','pear'],['банан','banana'],['дыню','melon']]){
  const r=G.move(G.init('shop'),G.parse('дай '+f));assert.equal(r.s.item,a);
  assert.equal(G.move(r.s,'two').s.order.length,2)
+}
+trace('park',[['можно','together'],['я тоже','catch'],['на','return']]);
+{
+ let pond=G.move(G.init('forest'),'two').s;
+ assert.deepEqual(G.move(pond,'frog').lines,['Одна или две?']);
+ assert.deepEqual(G.move(pond,'one').lines,['Одна']);
+ assert(!G.move(pond,'hide').lines.join(' ').includes('наружу'));
+ let basket=G.move(G.init('shop'),'water').s;
+ assert.equal(G.move(basket,'give').s.mode,'amount');
+ const heavy=G.move(basket,'two').s;
+ const lifted=G.move(heavy,'yes');
+ assert.equal(lifted.fx,'lift');assert.equal(lifted.s.order.length,2);
+ assert.equal(G.move(lifted.s,'no').s.order.length,2);
+ assert.equal(G.move(lifted.s,'yes').s.order.length,1);
 }

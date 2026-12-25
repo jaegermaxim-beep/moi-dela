@@ -48,7 +48,7 @@ window.WorldGame=(()=>{
  const labels=Object.fromEntries(Object.entries(actions).map(([k,v])=>[k,v.split('|')[0]]));
  const dict=new Map();
  for(const [k,v] of Object.entries(actions))for(const a of v.split('|'))dict.set(norm(a),k);
- const models={forest:'Лягушка',shop:'Му! Корова!',park:'Ась!',worm:'Позовём червячка?',bye:'Пока',stop:'Стой',hi:'Привет',no:'Нет',yes:'Да',more:'Ещё',help:'Помоги',frog:'Ква-ква!',friend:'Иди сюда',one:'Одна',two:'Две',jump:'Прыгай',high:'Высоко',low:'Низко',fast:'Беги',eat:'Ешь',sleep:'Спи',wake:'Вставай',come:'Иди сюда',hide:'Спрячься',mix:'Ой!',dance:'Танцевать',stamp:'Топать',sing:'Петь',train:'Давай вместе!',cow:'Му',dog:'Аф',foot:'На ногу',melon:'Дыня',water:'Арбуз',banana:'Банан',apple:'Яблоко',pear:'Грушу',give:'Дай',take:'На',join:'Можно?',mine:'Моя очередь!',look:'Ищи',left:'Там',right:'Там'};
+ const models={forest:'Ква-ква!',shop:'Му! Корова!',park:'Ась!',worm:'Позовём червячка?',bye:'Пока',stop:'Стой',hi:'Привет',no:'Нет',yes:'Да',more:'Ещё',help:'Помоги',frog:'Ква-ква!',friend:'Иди сюда',one:'Одна',two:'Две',jump:'Прыгай',high:'Высоко',low:'Низко',fast:'Беги',eat:'Ешь',sleep:'Спи',wake:'Вставай',come:'Иди сюда',hide:'Спрячься',mix:'Ой!',dance:'Танцевать',stamp:'Топать',sing:'Петь',train:'Давай вместе!',cow:'Му',dog:'Аф',foot:'На ногу',melon:'Дыня',water:'Арбуз',banana:'Банан',apple:'Яблоко',pear:'Грушу',give:'Дай',take:'На',join:'Можно?',mine:'Моя очередь!',look:'Ищи',left:'Там',right:'Там'};
  const tunes=['Ми-ми-ми','Ми-ма','Ми-ма-ми','Та-па','Та-па-та','Та-па-ля'];
  function parse(raw,aliases=[],s={}){
   const w=norm(raw);if(!w)return '';
@@ -57,6 +57,7 @@ window.WorldGame=(()=>{
   const alias=aliases.find(a=>norm(a.form)===w);
   if(alias&&norm(alias.target)!==w){const a=parse(alias.target,[],s);if(a&&!['bye','stop','no'].includes(a))return a}
   if(s.world==='park'&&w==='лови')return 'take';
+  if(s.world==='park'&&s.mode==='together'&&['я тоже','я тоже хочу','мне тоже','ich auch'].includes(w))return 'mine';
   if(s.world==='forest'&&['прыг прыг','прыгай два раза','два раза прыгай','дважды','два прыжка'].includes(w))return 'double';
   if(s.world==='forest'&&['прыгай один раз','один прыжок','один раз'].includes(w))return 'jump';
   if(direct)return direct;
@@ -85,6 +86,7 @@ window.WorldGame=(()=>{
     case 'quiz':return ['no',s.answer];
     case 'fix':return s.answer==='two'?['one','two']:s.answer==='foot'?['foot','help']:['water','banana'];
     case 'invite':return ['come','two'];
+    case 'solo':return ['friend','jump','sing','hide'];
     case 'count':return ['one','two'];
     case 'hidden':return ['come','look'];
     case 'echo':return ['train','sing','dog','cow'];
@@ -97,7 +99,8 @@ window.WorldGame=(()=>{
    if(s.mode==='amount')return ['one','two'];
    if(s.mode==='offer')return ['yes','no'];
    if(s.mode==='share')return ['take','no','more'];
-   if(s.mode==='heavy')return ['help','take','no'];
+   if(s.mode==='heavy')return ['help','no'];
+   if(s.mode==='keep')return ['more','take','water','melon'];
    return ['water','melon','apple','pear','banana'];
   }
   return ({meet:['hi','join','give'],ready:['give','mine','train'],catch:['take','mine','no'],missing:['help','look'],search:['left','right'],together:['mine','take','give'],return:['give','train','more']})[s.mode]||['give','join'];
@@ -107,7 +110,7 @@ window.WorldGame=(()=>{
    const feminine=s.world==='forest'||s.item==='pear'||s.item==='melon';
    return [k==='one'?(feminine?'Одна':'Один'):(feminine?'Две':'Два')];
   }
-  if(k==='double')return ['Два прыжка!'];
+  if(k==='double')return ['Два раза!'];
   if(k==='pair')return [s.world==='forest'||['melon','pear'].includes(s.item)?'Хочешь две?':'Хочешь два?'];
   if(k.startsWith('echo:'))return [k.slice(5)];
   if(k.includes(':')){
@@ -167,10 +170,10 @@ window.WorldGame=(()=>{
   if((s.mode==='quiz'||s.mode==='fix')&&(a==='no'||a===s.answer||a==='yes'||a==='help'||a==='one'||a==='banana')){
    if(a===s.answer||a==='help'){
     const line={water:'Арбуз',foot:'Ой! Носок на ногу!',two:'Теперь две!'}[s.answer];
-    return go('correct',['Ой!',line],'correct');
+    return go('correct',s.answer==='foot'?[line]:['Ой!',line],'correct');
    }
    if(s.mode==='fix'&&a==='no')return go('free',['Хорошо, не будем.']);
-   return go('fix',[a==='no'?'Ой!':'Покажешь?','Я слушаю тебя!'],'wonder');
+   return go('fix',['Покажешь?'],'wonder');
   }
   if(a==='no')return go('free',['Хорошо, не будем.']);
   if(a==='mix'){
@@ -192,7 +195,7 @@ window.WorldGame=(()=>{
   }
   if(a==='frog'&&['invite','hidden'].includes(s.mode))a='two';
   if(a==='friend'||a==='frog'){
-   if(s.count===2)return go('count',['Сколько лягушек на сцене? Одна или две?'],'friends');
+   if(s.count===2)return go('count',['Одна или две?'],'friends');
    s.last='friend';
    return go('invite',['А мне можно с вами?'],'peek');
   }
@@ -200,16 +203,16 @@ window.WorldGame=(()=>{
   if(a==='one'||a==='two'||a==='look'&&s.mode==='hidden'){
    const was=s.count;
    s.count=a==='one'?1:2;s.last='friend';
-   return go(s.count===1?'hidden':'count',s.count===1?['Одна','Позовёшь меня наружу?']:was===2?['Две','Ква! Мы готовы!']:['Одна','Ещё одна! Теперь их две!'],'friends',{join:was===1&&s.count===2});
+   return go(s.count===1?'solo':'count',s.count===1?['Одна']:was===2?['Две','Ква-ква!']:['Ещё одна! Теперь их две!'],'friends',{join:was===1&&s.count===2});
   }
-  if(a==='hide'||a==='look'){s.count=1;return go('hidden',['Прячусь!','Позовёшь меня наружу?'],'peek')}
+  if(a==='hide'||a==='look'){s.count=1;return go('hidden',['Ку-ку! Я тут!'],'peek')}
   if(['sleep','wake','come'].includes(a))s.last=a;
   if(a==='sleep')return go('sleep',['Тише…','Баю-бай.'],'sleep');
   if(a==='wake')return go('free',['Уже встаю!'],'wake');
   if(a==='come')return go('near',['Иду к тебе!'],'come');
   if(a==='sing'){s.last='sing';s.echo='';return go('echo',['А теперь я повторю за тобой!'],'sing')}
   if(a==='dog'||a==='cow'){
-   s.last=a;s.echo='';return go('echo',a==='dog'?['Аф! Собака.','Аф!']:['Му! Корова.','Му-му'],'guest',{guest:a});
+   s.last=a;s.echo='';return go('echo',a==='dog'?['Аф! Собака.','Аф']:['Му! Корова.','Му-му'],'guest',{guest:a});
   }
   if(a==='train'){
    return go('train',['Давай вместе!',tunes[s.level]],'sing');
@@ -242,12 +245,14 @@ window.WorldGame=(()=>{
    const ask={water:'Сколько арбузов? Один или два?',melon:'Сколько дынь? Одна или две?'};
    return go('amount',[models[name],ask[name]||'Один или два? Я слушаю.'],'choose');
   }
-  if(a==='give'&&s.mode==='amount')a='one';
+  if(a==='give'&&s.mode==='amount')return say([s.item==='melon'?'Сколько дынь? Одна или две?':'Сколько арбузов? Один или два?']);
   if((a==='yes'||a==='more')&&s.mode==='offer')a='two';
-  if(s.mode==='offer'&&a==='no')return go('share',[s.item==='melon'||s.item==='pear'?'Оставим одну.':'Хорошо, не будем.','А мне? Дашь кусочек?'],'basket');
-  if((a==='yes'||a==='take')&&['share','heavy','thanks'].includes(s.mode)){
+  if(s.mode==='offer'&&a==='no')return go('keep',[s.item==='melon'||s.item==='pear'?'Оставим одну.':'Хорошо, оставим один.'],'basket');
+  if(a==='no'&&s.order.length)return go('keep',['Хорошо, не будем.'],'basket');
+  if((a==='yes'||a==='help')&&s.mode==='heavy')return go('share',['Спасибо!','А мне? Дашь кусочек?'],'lift');
+  if((a==='yes'&&s.mode==='share'||a==='take'&&['share','thanks'].includes(s.mode))){
    if(!s.order.length)return null;
-   s.order.pop();return go('thanks',['Спасибо, Николь!','Ням-ням!'],'eatFruit');
+   s.order.pop();return go('thanks',['Спасибо, Николь!','Ням-ням'],'eatFruit');
   }
   if(a==='no'){s.item='';s.order=[];return go('free',['Хорошо, не будем.'],'reset')}
   if(a==='one'||a==='two'){
@@ -260,7 +265,6 @@ window.WorldGame=(()=>{
    if(s.item==='water')return go('heavy',[...out,'Помоги!'],'heavy');
    return go('share',[...out,'А мне? Дашь кусочек?'],'basket');
   }
-  if(a==='help'&&s.mode==='heavy')return go('share',['Спасибо!','А мне? Дашь кусочек?'],'lift');
   if((a==='eat'||a==='take')&&s.order.length){s.mode='share';return shop(s,'take',go,say)}
   if(a==='more'&&s.item)return shop(s,s.item,go,say);
   if(a==='give'&&s.order.length)return go('share',['На, держи!','А мне? Дашь кусочек?'],'basket');
@@ -272,7 +276,7 @@ window.WorldGame=(()=>{
   if(a==='help'||a==='look'){
    if(s.mode==='search')return move(s,s.side);
    if(s.mode==='missing'){s.side=s.side==='right'?'left':'right';return go('search',['Ищу, ищу!','Покажешь?'],'search')}
-   return say(['Я помогу!',s.ball==='child'?'На, держи!':'Дай мяч!'],'hint');
+   return say(s.ball==='child'?['Мяч у тебя!','Теперь мне!']:['У меня мяч.','Мяч тебе?'],'hint');
   }
   if(['left','right'].includes(a)&&s.mode==='search'){
    if(a!==s.side)return say(['Ой!','Ищи'],'search');
@@ -285,11 +289,12 @@ window.WorldGame=(()=>{
    if(s.round%2===0){s.ball='gone';return go('missing',['Мяч укатился!','Помоги!'],'lost')}
    return go('return',['Ух ты! Поймал!','Теперь твоя очередь!'],'throw');
   }
+  if(s.ball==='gone'&&['give','take','mine','more','yes','join','train'].includes(a))return move(s,'help');
   if(['join','train','frog'].includes(a)){s.buddy=true;return go('together',['Можно! Играем вместе!','Кто хочет мяч?'],'join')}
   if(['mine','give','yes','more'].includes(a)){
    if(s.ball==='child')return say(['Мяч у тебя!','Теперь мне!'],'hint');
-   const found=s.ball==='gone';s.ball='child';
-   return go('catch',found?['Нашёлся!','На, лови!']:s.buddy?['И ты с нами!','Тебе! Лови!']:s.round?['Лови ещё!']:['Можно! Лови!'],'catch');
+   s.ball='child';
+   return go('catch',s.buddy?['И ты с нами!','Тебе! Лови!']:s.round?['Лови ещё!']:['Можно! Лови!'],'catch');
   }
   return null;
  }

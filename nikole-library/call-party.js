@@ -14,7 +14,7 @@ window.NicoleParty=(()=>{
   one:'Один',two:'Два',ding:'Динь!',bam:'Бум!',check:'Хочешь два?'
  };
  const rabbit={garden:'Цветы качаются! Танцуем или поём?',island:'На острове кочки! Попрыгаем или потанцуем?'};
- const worm={foam:'Ой, пузыри летят! Лопнем их или потанцуем?',sound:'Вот это голос! Теперь попрыгаем или потанцуем?',pop:'Лопнем',burst:'Хлоп!'};
+ const worm={foam:'Пузыри? Танцевать?',sound:'Танцевать или прыгать?',pop:'Пузыри',burst:'Буль!'};
  const f={
   band:'Я выступлю одна или вдвоём с подружкой?',alone:'Одна',pair:'Вдвоём',hello:'Ква! Мы готовы!',
   show:'Танцевать или прыгать?',second:'Петь или прыгать?',third:'Петь или танцевать?',
@@ -44,15 +44,15 @@ window.NicoleParty=(()=>{
   share:[cow.share,choices(cow.bunny,'🐰','зайчик|зайцу|ась|зайка|заяц|зайке|зай|зайчика'),choices(cow.guest,'guest','ква|ква ква|лягушка|лягушку|кваква')],
   beat:[cow.beat,choices(cow.drum,'🥁','барабане|на барабане|бум|бум бум|бам|барабанчик'),choices(cow.bell,'🔔','колокольчике|на колокольчике|динь|динь динь|звонок|колокол')],
   garden:[rabbit.garden,dance,song],island:[rabbit.island,hop,dance],
-  foam:[worm.foam,choices(worm.pop,'bubble2','лопни|хлоп|хлоп хлоп|лопать|пузыри|буль'),dance],
-  sound:[worm.sound,hop,dance],show:[f.show,dance,hop],afterDance:[f.second,song,hop],afterHop:[f.third,song,dance],
+  foam:[worm.foam,choices(worm.pop,'bubble2','лопнем|лопни|хлоп|хлоп хлоп|лопать|пузыри|буль'),dance],
+  sound:[worm.sound,dance,hop],show:[f.show,dance,hop],afterDance:[f.second,song,hop],afterHop:[f.third,song,dance],
   style:[f.style,choices(f.spin,'🌀','кружись|кружится|кружит|крути|круг|покружись|кружиться|покружиться|крутись|кружим'),choices(f.stamp,'👣','топай|топ|топ топ|потопать|топать|топни')],
   speed:[f.speed,choices(f.high,'🦅','вверх|выше|очень высоко|высоко прыгай|прыгай высоко'),choices(f.low,'🐌','вниз|ниже|чуть чуть|маленький|низко прыгай|прыгай низко')],
   tune:[f.tune,choices(f.mi,'🐭','ми ми|ми ми ми|мими|мимими|mi|mi mi|mi mi mi'),choices(f.la,'🎶','ля ля|ля ля ля|ляля|ляляля|ла|ла ла|la|la la')],
   curtain:[f.next,choices(f.more,'🔁','да|хочу|давай|снова|еще раз|еще разок|ja|yes|nochmal'),choices(f.bye,'👋','нет|не хочу|пока|конец|спать|nein|no')]
  };
  const actionNames=['dance','hop','song'];
- const actions={garden:['dance','song'],island:['hop','dance'],foam:['pop','dance'],sound:['hop','dance'],show:['dance','hop'],afterDance:['song','hop'],afterHop:['song','dance']};
+ const actions={garden:['dance','song'],island:['hop','dance'],foam:['pop','dance'],sound:['dance','hop'],show:['dance','hop'],afterDance:['song','hop'],afterHop:['song','dance']};
  const detail={dance:'style',hop:'speed',song:'tune'};
  const numLine=d=>({basket:d.fruit?cow.melonCount:cow.watermelonCount,players:f.band,beats:d.instrument?cow.bellCount:cow.drumCount,
   times:d.kind==='dance'?(d.variant?f.stampCount:f.spinCount):d.kind==='hop'?f.hopCount:f.songCount})[d.step];

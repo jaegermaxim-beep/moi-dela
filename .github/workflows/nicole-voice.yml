@@ -1,4 +1,4 @@
-name: Confirm two watermelons, test phone layout and validate the release
+name: Test reviewed voices, branched calls and three worlds 15.0
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -30,7 +30,7 @@ jobs:
            abort(){window.R=null}
            };
           });
-          await page.goto('http://localhost:8102/nikole-library/calls.html?v=1400');
+          await page.goto('http://localhost:8102/nikole-library/calls.html?v=1500');
           const tap=a=>page.locator('[data-w="'+a+'"]').first().click({timeout:4800});
           const snap=async name=>{await page.waitForTimeout(200);await page.screenshot({path:'screens/'+name+'.png',fullPage:true})};
           const hear=()=>page.waitForFunction(()=>!!window.R,null,{timeout:12000});
@@ -38,8 +38,30 @@ jobs:
           const step=async t=>{await say(t);await hear();console.log(t,await page.locator('.line14').textContent())};
           const size=(width,height)=>page.setViewportSize({width,height});
           fs.mkdirSync('screens',{recursive:true});
+          if(process.argv[2]==='decode'){
+           const total=await page.evaluate(async()=>{
+            const audio=new AudioContext(),packs=new Map();
+            let count=0;
+            for(const [text,ids] of Object.entries(NicoleCast.voices))for(const id of ids){
+             const path=id===95?'voice15':id===94?'forest13':id>=80?'party'+(id>=82?13:12)+'/'+(id-80):id>=70?'pond11/'+(id-70):id>=50?'duet10/'+(id>=60?'song':'')+(id%10):id===23?'music90':id===22?'music80':'speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11);
+             if(!packs.has(id))packs.set(id,await fetch('./'+path+'.json').then(r=>r.json()));
+             const bytes=Uint8Array.from(atob(packs.get(id)[text]),c=>c.charCodeAt(0));
+             const buffer=await audio.decodeAudioData(bytes.buffer);
+             if(buffer.duration<.08||!buffer.getChannelData(0).some(x=>Math.abs(x)>.01))throw Error('empty '+text);
+             count++;
+            }
+            await audio.close();return count;
+           });
+           console.log('Decoded with sound:',total);return
+          }
           if(process.argv[2]==='real'){
-           await tap('mic');await step('лес');await say('прыгай');await page.waitForTimeout(980);await snap('jump');await hear();await step('подружка');await step('иди сюда');await step('петь');await step('ми ми ми');await step('магазин');await step('арбуз');await step('два');await step('помоги');await step('площадка');await step('я тоже');await step('дай');await step('на');
+           await page.evaluate(()=>{
+            window.failures=[];
+            const original=NicoleVoice.play;
+            NicoleVoice.play=(...args)=>{const fail=args[6];args[6]=()=>{failures.push([args[1],args[2]]);fail()};original(...args)};
+           });
+           await tap('mic');await step('лес');await say('прыгай');await page.waitForTimeout(980);await snap('jump');await hear();await step('подружка');await step('иди сюда');await step('лягушки');await step('одна');await step('спать');await step('вставай');await step('петь');await step('ми ми ми');await step('магазин');await step('арбуз');await step('два');await step('помоги');await step('площадка');await step('я тоже');await step('дай');await step('на');
+           assert.deepEqual(await page.evaluate(()=>failures),[]);
            console.log('REAL-time player tests complete',await page.locator('#status').innerText());assert.equal(errors.length,0);return
           }
           await page.evaluate(()=>{
@@ -74,11 +96,13 @@ jobs:
           node nikole-library/worlds.test.cjs
           node nikole-library/calls.test.cjs
           node nikole-library/calls.cache.test.cjs
+          node browser.cjs decode & dd=$!
           node browser.cjs & ui=$!
           node browser.cjs help & hh=$!
           node browser.cjs real
           wait $ui
           wait $hh
+          wait $dd
       - uses: actions/upload-artifact@v4
         if: always()
         with:

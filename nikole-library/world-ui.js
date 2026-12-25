@@ -6,7 +6,7 @@ window.NicoleWorlds=(()=>{
  let tasks=[],confirming='',lastMiss='',adult=false,hold=0;
  const btn=(w,label,html,c='')=>'<button class="'+c+'" data-w="'+w+'" aria-label="'+label+'">'+html+'</button>';
  const steps={forest:['Прыгни вместе с папой!','Покажите один прыжок и подождите. Пусть Николь сама попросит ещё или покажет два пальца.','Прыгай'],
- shop:['Откроем магазин на столе?','Положите рядом два фрукта. Пусть Николь попросит один и решит, нужен ли второй.','Папа, дай яблоко'],
+ shop:['Откроем магазин на столе?','Положите рядом два фрукта. Пусть Николь попросит один и решит, нужен ли второй.','Дай мне'],
  park:['Теперь поиграем в мяч!','Покатите Николь настоящий мяч. Подождите, пока она сама захочет вернуть его или попросить ещё.','Дай мяч!']};
  const tips={forest:'Прыгай · Ещё · Подружка · Путаница · Петь · Вместе · Спать · Вставай · Ам · Иди сюда',shop:'Арбуз · Дай дыню · Два арбуза · Ещё · На · Помоги',park:'Привет · Можно · Я тоже · Моя очередь · Дай мяч · На · Помоги'};
  function delay(ms,f){const id=epoch;tasks.push(setTimeout(()=>{if(id===epoch)f()},ms))}
@@ -34,7 +34,7 @@ window.NicoleWorlds=(()=>{
   const copy=['Прыгай, пой, лови комаров','Выбирай и угощай','Сыграем в мяч?'];
   env.show('<div class="map14"><nav><a href="./">'+icon('back')+'Сказки</a><b>Мир Николь</b><button data-do="parent" aria-label="Родителям">'+icon('parent')+'</button></nav>'+
    '<header><h1>Куда отправимся?</h1></header><div class="worlds14">'+worlds.map((k,i)=>btn('go:'+k,names[k],'<div class="cover14">'+Art.stage({s:G.init(k)},true)+'</div><div class="label14"><b>'+names[k]+'</b><small>'+copy[i]+'</small></div>','destination14')).join('')+'</div>'+
-   '<footer>'+btn('mic','Голосовое управление','', 'mic14')+'<button data-do="oldcalls">'+icon('phone')+'Звонки</button></footer><p class="info14" role="status"></p><small class="ver14">14.0</small></div>');
+   '<footer>'+btn('mic','Голосовое управление','', 'mic14')+'<button data-do="oldcalls">'+icon('phone')+'Звонки</button></footer><p class="info14" role="status"></p><small class="ver14">15.0</small></div>');
   micLabel();status('Скажите «лес», «магазин» или «площадка»');
   waiting=true;if(micOn)listen();
  }
@@ -114,16 +114,6 @@ window.NicoleWorlds=(()=>{
   clearTimeout(promptTimer);
   busy=false;waiting=true;
   if(!afterHint)hasHelp=false;
-  if(state.mode==='quiz')caption(({water:'Это банан?',foot:'Носок на ушко?',two:'Я одна?'})[state.answer]);
-  else if(state.mode==='fix')caption('А как правильно?');
-  if(state.mode==='travel')caption('Куда отправимся?');
-  if(state.mode==='pause')caption('Продолжим?');
-  if(state.mode==='correct')caption('Вот теперь правильно!');
-  if(state.mode==='count'&&state.count===2)caption('Теперь нас две!');
-  if(state.mode==='invite')caption('Позовём подружку?');
-  if(state.mode==='search')caption('Где мяч?');
-  if(state.mode==='train')caption(G.tunes[state.level]);
-  if(state.mode==='echo'&&!state.echo&&!current.guest)caption('Спой, я повторю!');
   env.remote.offer(names[state.world],G.choices(state).map(k=>['world:'+k,label(k)]).concat([['stop','Стоп'],['bye','Пока']]));
   status(micOn?'Слушаю…':'Можно включить микрофон или выбрать картинку');
   if(!micOn||state.mode==='pause'||state.mode==='travel')showChoices();
