@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 global.window=global;
 require('./world-logic.js');require('./call-cast.js');require('./world-clips.js');
 const G=WorldGame,cache={};
-const paths=id=>id===95?'voice15':id>=80?'party'+(id>=82?13:12)+'/'+(id-80):id>=70?'pond11/'+(id-70):id>=50?'duet10/'+(id>=60?'song':'')+(id%10):id===23?'music90':id===22?'music80':'speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11);
+const paths=id=>id===96?'voice16':id===95?'voice15':id>=80?'party'+(id>=82?13:12)+'/'+(id-80):id>=70?'pond11/'+(id-70):id>=50?'duet10/'+(id>=60?'song':'')+(id%10):id===23?'music90':id===22?'music80':'speech'+(id>22?'90':id>10?'80':'71')+'/'+(id%11);
 const check=(line,world)=>WorldClips.resolve(line,world).forEach(([id,l])=>{
  const bank=cache[id]||=require('./'+paths(id)+'.json');
  assert.ok(bank[l]?.length>500,'missing '+id+' '+l)

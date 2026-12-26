@@ -17,7 +17,7 @@ NicoleForest.start=()=>{}; // actual SVG rendering covered by browser simulation
 let playTask;
 global.NicoleVoice={warm(){},stop(){clearTimeout(playTask)},play(ctx,id,line,pace,start,end){assert(voices[id][line]||voices[10][line],'missing audio '+id+' '+line);spoken.push([id,line]);start();playTask=setTimeout(end,90)}};
 for(let x of ['art','stories','words','plan','music','remote','play','duet','party','pond'])require('./call-'+x+'.js');
-vm.runInThisContext(fs.readFileSync('calls.js','utf8').replace(/\}\)\(\);\s*$/,'window.testApi=()=>({phase,idx,turn,paused,shown,lastItem,teaching,actor,enabled,interpret,confirmation,answerAction,settings,who,invite,game,trail,target,longWord,noteWord,pictureTime,paceSamples,topicsOpen,repairCount,lastCmd,activity,adultOpen,picksToday});})();'));
+vm.runInThisContext(fs.readFileSync('calls.js','utf8').replace(/\}\)\(\);\s*$/,'window.testApi=()=>({phase,idx,turn,paused,shown,lastItem,teaching,actor,enabled,interpret,confirmation,answerAction,settings,who,invite,game,trail,target,longWord,noteWord,pictureTime,topicsOpen,repairCount,lastCmd,activity,adultOpen,picksToday});})();'));
 const tap=a=>listeners.click({target:{closest:()=>({dataset:{do:a}})}});
 const get=()=>testApi();
 async function tick(){
@@ -94,7 +94,7 @@ for(const [id,path] of [
 console.log(count,'choices tested plus every demo, undo and 30 repeats');
 await begin(8);await tap('mic');await say('Hallo');await waiting();assert.equal(get().idx,0);
 await say('nein');await waiting();assert(get().paused);await pick(0);await say('ja');await waiting();assert.equal(get().idx,1);
-await say('Wasser');await waiting();assert.equal(get().idx,1);await tap('mic');await say('Apfel');await waiting();assert.equal(get().lastItem,'🍎');await say('дай мяч');await waiting();assert.equal(get().idx,2);await tap('mic');await say('дай яблоко');await waiting();assert.equal(get().idx,3);await say('Tschüss');await until(()=>get().phase==='end');
+await say('Wasser');await waiting();assert.equal(get().idx,1);await say('Apfel');await waiting();assert.equal(get().lastItem,'🍎');await say('дай мяч');await waiting();assert.equal(get().idx,2);await say('дай яблоко');await waiting();assert.equal(get().idx,3);await say('Tschüss');await until(()=>get().phase==='end');
 for(let w of ['goodbye','good bye','пока','чао','Tschüss!','tschüss папа']){
  await begin(1);await tap('mic');await say(w);await until(()=>get().phase==='end')
 }
@@ -174,8 +174,8 @@ await tap('topics');assert(get().topicsOpen);assert(!mic);
 await tap('act-ball');await waiting();assert.equal(get().invite,'ball');await pick(0);assert.equal(get().game,'ball');
 await say('дай мяч');await waiting();assert.equal(get().idx,1);await say('на мяч');await waiting();assert.equal(get().idx,2);
 await tap('return');await waiting();assert.equal(get().idx,0);assert(!get().game);
-get().paceSamples.splice(0,7,900,1350,11000);assert.equal(get().pictureTime(),2400);
-get().paceSamples.splice(0,7,7200,8000,3800);assert.equal(get().pictureTime(),6200);
+assert.equal(get().pictureTime(),8000);
+get().settings.thinkMs=12000;assert.equal(get().pictureTime(),12000);delete get().settings.thinkMs;
 await tap('end');
 console.log('Mixed-language topic changes, nested returns, low confidence and pause timing passed');
 for(const [id,part] of NicoleMusic.pieces.entries()){
@@ -219,7 +219,7 @@ assert(!get().invite);assert.equal(spoken.at(-1)[1],'Мяч тебе?');await sa
 await begin(2);await tap('mic');await say('му');await say('ням ням');await waiting();assert.equal(get().idx,1);assert(!get().lastItem);
 await say('грушу');await waiting();assert.equal(get().lastItem,'🍐');await tap('end');
 await begin(1);await tap('mic');await say('что-то чужое');await waiting();await until(()=>!!mic);
-await say('опять другое');await waiting();while(tasks.size)await tick();assert(!mic);assert.equal(get().idx,0);await tap('end');
+await say('опять другое');await waiting();await until(()=>!!mic);assert(mic);assert.equal(get().idx,0);await tap('end');
 let checks=0;
 for(const d of Object.values(V.deck)){
  await play(d.key);

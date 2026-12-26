@@ -154,3 +154,17 @@ button.prop14{pointer-events:auto}
 .options14 button small{max-width:100%;font-size:min(1.7dvh,2.75vw)}
 @media(max-width:420px){.label14 small{font-size:clamp(10px,2.8vw,12px)}.label14{padding-right:6px}.options14 button{padding:4px 2px}.map14 footer{gap:8px}.map14 footer button{padding:9px 12px}}
 @media(max-height:510px) and (orientation:landscape){.options14 button small{font-size:10px}.bubble14:has(.options14:not(:empty)) .line14{font-size:12px}}
+
+/* Three independent actors with separate touch targets. */
+.trioFrog16{width:min(26cqw,28cqh)}
+.trioFrog16.west14{left:calc(50% - min(28cqw,28cqh))}
+.trioFrog16.east14{left:calc(50% + min(28cqw,28cqh))}
+.trioFrog16.middle16{bottom:39%}
+.trio16 svg{width:33%}
+.basket14.big16{width:min(31cqw,30cqh);right:4%;top:20%}
+.basket14.big16 div svg{width:33%;overflow:visible;transition:opacity .2s}
+.nextFruit16{opacity:.12}
+.countFruit16{filter:drop-shadow(0 0 5px #fff);transform:translateY(-15%)}
+.options14 .agree16{background:#d4f6d6}
+.options14 .deny16{background:#ffddd8}
+.options14:has(button:nth-child(2):last-child) button{width:min(22vw,18dvh)}

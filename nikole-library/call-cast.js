@@ -3,6 +3,16 @@
 window.NicoleCast=(()=>{
  const retired=new Set([1,4,8,12,15,19,34,37,41,51,61,71,81]);
  const voices={
+  "Одно":[96],
+  "Три":[96],
+  "Лягушка":[96],
+  "Одна лягушка":[96],
+  "Две лягушки":[96],
+  "Три лягушки":[96],
+  "Раз, два, три!":[96],
+  "Спокойной ночи!":[96],
+  "Спряталась! Ку-ку!":[96],
+
   "jump0":[94],
   "jump1":[94],
   "la0":[94],
@@ -604,7 +614,9 @@ window.NicoleCast=(()=>{
  function source(role,line){
   if(!Object.hasOwn(voices,line))return null;
   const ids=voices[line];
-  const family=role===4||role===0?rabbit:role===8||role===2?cow:frog;
+  // Keep each animal in its own voice family whenever the recording exists.
+  const family=[0,4,5,11,16,33,38,50,60,70,80].includes(role)?rabbit:
+    [2,6,8,13,17,35,39,52,62,82].includes(role)?cow:frog;
   const preferred=role<11?[role,role+11,role+33]:[role];
   if(role===61||role===22||role===23)preferred.push(60);
   if(role===51)preferred.push(50);
