@@ -1,4 +1,4 @@
-name: Validate 16.0 dialogue, recordings and offline play
+name: Check 16.0 — calls, speech turns, cache recovery and offline play
 on:
   push:
     branches: [nicole-7-0-russian-audio]
@@ -45,6 +45,19 @@ jobs:
            await page.locator('[data-do="parent"]').first().click({timeout:6000});
            await page.waitForFunction(()=>document.querySelector('#offline16')?.textContent.includes('Готово'),null,{timeout:9000});
            console.log('Offline status',await page.locator('#offline16').innerText());
+           // Remove a single audio package in the throwaway local browser profile.
+           assert(await page.evaluate(async()=>{
+            const key=(await caches.keys()).find(k=>k==='nikole-books-v43');
+            return (await caches.open(key)).delete('./voice16.json');
+           }));
+           await page.context().setOffline(false);
+           await page.reload();await page.locator('[data-do="parent"]').first().click({timeout:6000});
+           const statusIs=text=>page.waitForFunction(text=>document.querySelector('#offline16')?.textContent.includes(text),text,{timeout:12000});
+           await statusIs('не завершена');
+           await page.locator('[data-do="cache16"]').click({timeout:6500});
+           await statusIs('Готово');
+           console.log('Recovered missing voice16 pack',await page.locator('#offline16').innerText());
+           await page.context().setOffline(true);
            const saved=await page.evaluate(async()=>Object.keys(await (await fetch('./voice16.json')).json()));
            assert(saved.includes('Три'));
            await page.reload();await tap('go:shop');await page.waitForSelector('[data-w="card:water"]',{timeout:12000});
@@ -72,13 +85,30 @@ jobs:
             const original=NicoleVoice.play;
             NicoleVoice.play=(...args)=>{const fail=args[6];args[6]=()=>{failures.push([args[1],args[2]]);fail()};original(...args)};
            });
-           await tap('mic');await step('лес');await say('прыгай');await page.waitForTimeout(980);await snap('jump');await hear();await step('подружка');await step('три лягушки');await step('иди сюда');await step('лягушки');await step('одна');await step('спать');await step('вставай');await step('петь');await step('ми ми ми');await step('магазин');await step('арбуз');await step('два');await step('помоги');await step('ещё');await step('да');await step('дай три яблока');await step('площадка');await step('я тоже');await step('дай');await step('на');
+           await tap('mic');await step('лес');await say('прыгай');await page.waitForTimeout(980);await snap('jump');await hear();await step('подружка');await step('три лягушки');assert.equal(await page.locator('.trioFrog16').count(),3);await snap('three-frogs');await say('3 лягушки прыгают');await page.waitForSelector('#forest13 .player13',{timeout:6500});assert.equal(await page.locator('#forest13 .player13').count(),3);await snap('three-jump');await hear();await step('иди сюда');await step('лягушки');await step('одна');await step('спать');await step('вставай');await step('петь');await step('ми ми ми');await step('магазин');await step('арбуз');await step('два');await step('помоги');await step('ещё');await step('да');await step('дай три яблока');assert.equal(await page.locator('.basket14 div svg').count(),3);await snap('apples');await step('площадка');await step('я тоже');await step('дай');await step('на');
            assert.deepEqual(await page.evaluate(()=>failures),[]);
            console.log('REAL-time player tests complete',await page.locator('#status').innerText());assert.equal(errors.length,0);return
           }
           await page.evaluate(()=>{
            window.played=[];NicoleVoice.play=(c,id,k,s,start,end)=>{played.push([id,k]);start();setTimeout(end,8)}
           });
+          if(process.argv[2]==='call'){
+           const press=x=>page.locator('[data-do="'+x+'"]').first().click({timeout:6000});
+           for(const cmd of ['oldcalls','archive','dial7','start','mic'])await press(cmd);
+           await hear();await page.evaluate(()=>R.onend());await hear();
+           await say('да',.2);await hear();await snap('clarify-bird');
+           assert.equal(await page.locator('.agree16').count(),1);
+           await say('nein');await hear();
+           assert.equal(await page.locator('.agree16').count(),0);
+           assert.equal(await page.locator('#phrase').textContent(),'Полетим вместе?');
+           await say('да',.2);await hear();await press('confirmWord');await hear();
+           assert.match(await page.locator('#phrase').textContent(),/радуге/);
+           for(const cmd of ['к солнышку','сядь','я','ля-ля']){await say(cmd);await hear()}
+           assert(await page.evaluate(()=>played.some(([,s])=>s==='Ух ты! Как красиво!')));
+           await press('mic');assert.equal(await page.evaluate(()=>!!window.R),false);
+           console.log('Bird call: restart, spoken rejection, thumbs up, independent singing');
+           assert.equal(errors.length,0);return
+          }
           if(process.argv[2]==='help'){
            await tap('mic');await step('магазин');await step('арбуз');
            await page.waitForTimeout(6100);assert.equal(await page.locator('.options14 button').count(),0);
@@ -114,6 +144,7 @@ jobs:
           node nikole-library/calls.test.cjs
           node nikole-library/calls.cache.test.cjs
           node --test nikole-library/Nicole16.test.cjs
+          node browser.cjs call
           node browser.cjs offline & off=$!
           node browser.cjs decode & dd=$!
           node browser.cjs & ui=$!

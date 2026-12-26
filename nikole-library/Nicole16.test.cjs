@@ -142,6 +142,7 @@ test('Потерянный голосовой пакет блокирует за
  vm.runInNewContext(read('sw.js'),{URL,Request:Req,self:{registration:{scope},location:new URL(scope),skipWaiting(){skipped=true},addEventListener:(k,f)=>hooks[k]=f},caches:{open:async()=>cache}});
  hooks.install({waitUntil:p=>task=p});
  const ok=await task.then(()=>true,()=>false);
+ assert.equal(skipped,false);
  assert.ok(!ok||saved.has(scope+'voice15.json'),'Установка завершена без voice15.json, skipWaiting='+skipped);
 });
 test('Третий фрукт появляется по просьбе. Отказ, пауза и повтор не опустошают корзину',()=>{
@@ -215,4 +216,40 @@ test('Голосом можно отклонить предположение в
   await say('да',.3);await say('да');await waiting();
   console.log(JSON.stringify([before,get().idx]))`);
  assert.deepEqual(r,[0,1]);
+});
+test('Цифры и слова дают одинаковые команды, в том числе в сочетании с действием',()=>{
+ for(const [d,line] of [['1 лягушка','одна лягушка'],['2 лягушки прыгают','две лягушки прыгают'],['3 лягушки поют','три лягушки поют']]){
+  assert.deepEqual(walk('forest',d),walk('forest',line));
+ }
+ assert.deepEqual(walk('shop','дай 3 яблока'),walk('shop','дай три яблока'));
+});
+test('После отказа кнопки подтверждения исчезают. Касанием микрофон можно выключить во время повтора',()=>{
+ const r=call(`
+  await begin(7);await tap('mic');await say('да',.2);await say('нет');await waiting();
+  const stale=nodes['.pick'].innerHTML.includes('confirmWord');
+  await until(()=>!!mic);mic.onend();await tap('mic');
+  console.log(JSON.stringify([stale,get().enabled,get().idx,nodes['.pick'].innerHTML.includes('pick0')]))`);
+ assert.deepEqual(r,[false,false,0,true]);
+});
+test('После потери набора статус готовности снимается. Повторная загрузка затрагивает только один файл',async()=>{
+ const scope='https://example.org/app/',hooks={},files=new Set(),downloads=[];
+ class Request{constructor(link){this.url=new URL(link,scope).href}}
+ const cache={async addAll(xs){for(const x of xs){files.add(x.url);downloads.push(x.url)}},async keys(){return [...files].map(x=>new Request(x))},async match(){return new Response('{"record":"data"}')}};
+ vm.runInNewContext(read('sw.js'),{URL,Request,self:{registration:{scope},skipWaiting(){},addEventListener:(k,f)=>hooks[k]=f},caches:{open:async()=>cache}});
+ let task;
+ hooks.install({waitUntil:p=>task=p});await task;downloads.length=0;
+ const check=async type=>{
+  let result;hooks.message({data:{type},ports:[{postMessage:x=>result=x}],waitUntil:p=>task=p});await task;return result;
+ };
+ assert.ok((await check('OFFLINE16_CHECK')).ready);
+ assert.ok(files.delete(scope+'voice16.json'));
+ const partial=await check('OFFLINE16_CHECK');assert(!partial.ready);assert.equal(partial.saved,partial.total-1);
+ const after=await check('OFFLINE16_RETRY');assert.ok(after.ready);assert.equal(after.saved,after.total);
+ assert.deepEqual(downloads,[scope+'voice16.json']);
+});
+test('Испорченный JSON при успешном HTTP не разрешает активацию нового кэша',async()=>{
+ const hooks={},scope='https://example.org/app/';let activated=false,task;
+ const cache={async addAll(){},async match(req){return new Response(req.url.endsWith('voice16.json')?'{':'{"record":"data"}')}};
+ vm.runInNewContext(read('sw.js'),{URL,Request,self:{registration:{scope},skipWaiting(){activated=true},addEventListener:(k,f)=>hooks[k]=f},caches:{open:async()=>cache}});
+ hooks.install({waitUntil:p=>task=p});await assert.rejects(task,SyntaxError);assert(!activated);
 });

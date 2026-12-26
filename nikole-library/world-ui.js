@@ -216,7 +216,7 @@ window.NicoleWorlds=(()=>{
      confirming='';modelled='';$('.options14').replaceChildren();
     }
     const legal=screen==='game'&&a&&G.move(state,a);
-    if(legal&&!['stop','bye','no'].includes(a)&&(env.settings.verify||!Number.isFinite(confidence)||confidence<.67)){
+    if(legal&&!['stop','bye','no','pair'].includes(a)&&(env.settings.verify||!Number.isFinite(confidence)||confidence<.67)){
      confirming=a;modelled=a;status('Верно?');caption(G.labels[a]||a.split(':')[1]||'Повторить?');
      clearTimeout(promptTimer);showChoices([a,'no']);
      const model=G.model(state,a);

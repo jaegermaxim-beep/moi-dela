@@ -300,7 +300,7 @@ function start(){
 function updateTools(){
  const b=$('#mic');if(!b)return;
  b.innerHTML=icon(enabled?'mic':'mute');b.classList.toggle('on',enabled);b.classList.toggle('off',!enabled);
- b.title=enabled?'Выключить микрофон':'Включить микрофон';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',!!listening);
+ b.title=enabled?'Выключить микрофон':'Включить микрофон';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(enabled));
  for(const [k,val] of [['cam',!!cam],['audio',settings.volume]]){
   const button=$('[data-do="'+k+'"]');button.classList.toggle('active',val);button.setAttribute('aria-pressed',val);
   if(k==='audio'){button.setAttribute('aria-label',val?'Выключить звук':'Включить звук');button.innerHTML=icon('sound')+(val?'':'Вкл');button.classList.toggle('silenced',!val)}
@@ -620,7 +620,7 @@ function confirmChoice(answer){
  },null,10);
 }
 function rejectChoice(){
- hush();resetAnswer();mood('wait');wait();
+ hush();resetAnswer();shown=false;drawAnswers();wait();if(!enabled)reveal();
 }
 
 const thinking=()=>game==='duet'&&!paused&&!shown&&!confirmation&&phase==='wait';
@@ -637,7 +637,7 @@ function toggleMic(){
  if(phase==='hint'){ask(true);reveal()}
  if(openTray||topicsOpen){openTray=topicsOpen=false;drawAnswers()}
  if(!recognizer){notify('В этом браузере нет распознавания речи. Выберите картинку или пульт.');reveal();return}
- if(enabled&&phase==='wait'){enabled=false;settings.voiceStart=false;save();closeMic();recMessage='Микрофон выключен';guide();updateTools();return}
+ if(enabled&&phase==='wait'){enabled=false;settings.voiceStart=false;save();closeMic();recMessage='Микрофон выключен';reveal();guide();updateTools();return}
  if(enabled&&phase!=='wait'){enabled=false;settings.voiceStart=false;save();updateTools();return}
  if(!consent){
   if(!confirm('Включить распознавание речи в этой вкладке? Браузер может передавать голос своей службе распознавания. Игра не сохраняет звук или расшифровки. В паузах микрофон снова включается после тишины, пока вы не выключите его или не закончите звонок. Язык можно выбрать в разделе «Родителям».'))return;
@@ -807,7 +807,7 @@ function guide(){
  if(phase!=='wait')return;
  if(confirmation){$('#guide').textContent='Верно? Скажи «да» или «нет»';return}
  if(thinking()){
-  $('#guide').textContent=listening?'Слушаю…':!enabled?'Твой ход · для ответа голосом включите микрофон':recMessage&&attempted?'Можно снова нажать микрофон':'Твой ход';
+  $('#guide').textContent=listening?'Слушаю…':!enabled?'Твой ход · для ответа голосом включите микрофон':recMessage&&attempted?'Слушаю ещё раз…':'Твой ход';
   return;
  }
  if(practiceWord()&&!confirmation&&!adultOpen){
@@ -1188,7 +1188,7 @@ function parents(){
  '<label class="split">Язык микрофона<select id="lang">'+options([['de-DE','Немецкий'],['ru-RU','Русский'],['en-US','Английский']],settings.lang)+'</select></label>'+
  '<label class="split">Уточнять ответ голосом или касанием<select id="verify">'+options([[0,'Если ответ неуверенный'],[1,'Всегда']],+settings.verify)+'</select></label>'+
  '<label class="split">Микрофон в новых звонках<select id="voiceStart">'+options([[0,'Включать вручную'],[1,'После согласия в этой вкладке']],+settings.voiceStart)+'</select></label>'+
- '<h2>Слова для трёх миров</h2><p>Лес · «прыгай», «ещё», «высоко», «быстро», «ам», «спать», «вставай», «иди сюда», «подружка», «спрячься» и «путаница». После «петь» придумайте слоги сами или скажите «вместе» для игры по образцу.</p><p>Магазин · «дай арбуз», «две дыни», «на», «помоги». Площадка · «можно», «я тоже», «моя очередь», «дай мяч», «на». В любом мире работают «стоп», «пока» и названия мест.</p><p>Миры слушают по-русски. После восьми секунд тишины прозвучит пример, ещё через пять появятся картинки. Если микрофон выключен, они доступны сразу. Удерживайте ползунки в паузе, чтобы подтвердить жест или добавить нераспознанное слово. Голос ребёнка игра не записывает.</p>'+
+ '<h2>Слова для трёх миров</h2><p>Лес · «прыгай», «ещё», «высоко», «быстро», «ам», «спать», «вставай», «иди сюда», «подружка», «две лягушки», «три лягушки», «прыгай три раза», «спрячься» и «путаница». Скажите «петь», затем «вместе». Начните с «ми-ми-ми». Лягушка предложит «ми-ма», затем «ми-ма-ми», «та-па» и «та-па-ля». Если Николь начала и замолчала, лягушка может допеть.</p><p>Магазин · «дай арбуз», «две дыни», «на», «помоги», «дай три яблока». Скажите «ещё», когда фруктов два, и решите, нужен ли третий. Площадка · «можно с вами», «я тоже», «моя очередь», «дай мне», «на», «лови». В любом мире работают «стоп», «пока» и названия мест.</p><p>Миры слушают по-русски. По умолчанию после восьми секунд тишины прозвучит пример, ещё через пять появятся картинки. Если микрофон выключен, они доступны сразу. Удерживайте ползунки в паузе, чтобы подтвердить жест или добавить нераспознанное слово. Голос ребёнка игра не записывает.</p>'+
  '<p>Если браузер постоянно слышит одно и то же приближение, добавьте его здесь. Знакомые слова имеют приоритет. Варианты хранятся только в этом браузере.</p><div class="row"><input id="form" placeholder="Как услышал iPad" maxlength="32" aria-label="Вариант слова"><select id="target" aria-label="Значение">'+options([...new Set([...Object.values(window.WorldGame?.labels||{}),...W.targets])].map(w=>[w,w]),'Дай')+'</select>'+btn('alias','Связать')+'</div><div id="aliases"></div></section>'+
  remote.html()+
  '<h2>Родной голос</h2><section><p>Выберите фразу героя и добавьте аудио или видео до 20 секунд. С аудио останется нарисованный герой. Для мамы и папы можно добавить короткое видео с лицом крупным планом. У рисунков движение губ приблизительное. Записи хранятся в этом браузере. Сохраните оригиналы отдельно.</p>'+

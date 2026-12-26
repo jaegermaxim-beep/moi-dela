@@ -60,7 +60,7 @@ window.WorldGame=(()=>{
   return forms?model({item},numbers[n])[0]+' '+forms[Number(n>1)]:frogs[n];
  }
  function parse(raw,aliases=[],s={}){
-  const w=norm(raw);if(!w)return '';
+  const w=norm(raw).replace(/^([123]) (лягушка|лягушки)(?= |$)/,(_,n)=>frogs[+n].toLowerCase());if(!w)return '';
   const direct=dict.get(w);
   if(['stop','bye','no'].includes(direct))return direct;
   const alias=aliases.find(a=>norm(a.form)===w);
@@ -123,9 +123,9 @@ window.WorldGame=(()=>{
   if(s.world==='shop'){
    if(s.mode==='amount')return ['one','two'];
    if(s.mode==='offer')return ['yes','no'];
-   if(s.mode==='share')return ['take','no','more'];
+   if(s.mode==='share')return s.order.length>=3?['take','no']:['take','no','more'];
    if(s.mode==='heavy')return ['yes','no'];
-   if(s.mode==='keep')return ['more','take','water','melon'];
+   if(s.mode==='keep')return s.order.length>=3?['take','water','melon']:['more','take','water','melon'];
    if(s.mode==='thanks'&&s.order.length)return ['take','more'];
    return ['water','melon'];
   }
@@ -143,12 +143,16 @@ window.WorldGame=(()=>{
   if(k.startsWith('echo:'))return [k.slice(5)];
   if(k.includes(':')){
    const [item,n]=k.split(':');
+   if(n==='1'&&item==='water')return ['Один арбуз!'];
+   if(n==='1'&&item==='melon')return ['Одна дыня!'];
    return item==='apple'&&n==='1'?['Одно','Яблоко']:[models[item],...model({...s,item},numbers[+n])];
   }
   return [models[k]||'Покажешь?'];
  }
  function hint(s){
-  if(s.mode==='pause'||s.mode==='doubleCheck')return 'Да';
+  if(s.mode==='doubleCheck')return model(s,'two')[0];
+  if(s.mode==='addThird')return 'Три';
+  if(s.mode==='pause')return 'Да';
   if(s.mode==='travel')return 'Позовём зайчика?';
   if(s.mode==='train')return tunes[s.level];
   if(s.mode==='echo')return 'Ми-ми';
@@ -369,7 +373,7 @@ window.WorldGame=(()=>{
   if(['mine','give','yes','more'].includes(a)){
    if(s.ball==='child')return say(['Мяч у тебя!','Теперь мне!'],'hint');
    s.ball='child';
-   return go('catch',s.buddy?['И ты с нами!','Тебе! Лови!']:s.round?['Лови ещё!']:['Можно! Лови!'],'catch');
+   return go('catch',s.round?['Лови ещё!']:s.buddy?['И ты с нами!','Тебе! Лови!']:['Можно! Лови!'],'catch');
   }
   return null;
  }
