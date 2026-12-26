@@ -24,7 +24,7 @@ function notify(message){
  noticeTimer=setTimeout(()=>box.textContent='',3800);
 }
 const prefsKey='nicole-call-settings-v1';
-let settings={daily:[0,5,4],sessions:0,child:true,mode:"auto",focus:"",waitMs:0,words:{},pace:1,aliases:[],lang:"ru-RU",verify:false,voiceStart:false,instant:false,hints:true,level:0,volume:true,counts:{}};
+let settings={daily:[0,5,4],sessions:0,child:true,mode:"auto",focus:"",words:{},pace:1,aliases:[],lang:"ru-RU",verify:false,voiceStart:false,instant:false,hints:true,level:0,volume:true,counts:{}};
 try{const prior=JSON.parse(localStorage.getItem(prefsKey)||'{}');Object.assign(settings,prior);if(!prior.mode&&prior.level===1)settings.mode='phrase'}catch{}
 function save(){try{localStorage.setItem(prefsKey,JSON.stringify(settings))}catch{notify('Настройки доступны только до закрытия страницы.')}}
 let ctx,activeTone=[],phase,who,idx,turn,seq=0,timers=[];
@@ -195,7 +195,7 @@ function oldCalls(){
  show('<div class="directory studio10"><nav><a href="./">'+icon('back')+'Сказки</a><div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
  btn('home','Три мира','back','',true)+'<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div></header>'+
  '<div class="friends">'+U.stories.map((s,i)=>'<button class="friend" style="--hue:'+all[i].color+';--delay:-'+i*.45+'s" data-do="duet'+i+'"><div class="frame">'+art.portrait(i)+'<span class="dial">'+icon('phone')+'</span></div><div class="title10"><b>'+all[i].name+'</b><small>'+(['Лодочка · Песенка','Лягушка · Песенка','Праздник · Песенка'][i]||s.title)+'</small></div></button>').join('')+'</div>'+
- '<footer>'+btn('archive','Все друзья и игры','stars','',true)+'<small>Версия 15.0</small></footer></div>');
+ '<footer>'+btn('archive','Все друзья и игры','stars','',true)+'<small>Версия 16.0</small></footer></div>');
 }
 function startDuet(){
  duetState={pond:Pond.initial(who.id),visit:0,level:settings.duetLevel??1,path:0,end:0,soft:false,hits:0,extra:'',lang:'ru-RU'};
@@ -252,7 +252,7 @@ function archive(){
  show('<div class="directory"><nav>'+btn('home','Песенки','back','',true)+'<div class="badge">Мир Николь</div>'+btn('parent','Родителям','parent','',true)+'</nav>'+
  btn('home','Три мира','back','',true)+'<header class="lead"><div><h1>Алло, Николь!</h1><p>Кому позвоним сегодня?</p></div><div class="voiceButtons">'+btn('check','Проверить голос','sound','testVoice',true)+btn('incoming','Кто мне звонит?','phone','primary',true)+'</div></header>'+
  '<div class="gameRow">'+suggested()+'<button class="choir" data-do="concert"><span>♫</span> Споём</button><button class="choir newGames" data-do="games"><span>🪄</span> Игры</button></div><div id="concertList" hidden></div><div class="friends">'+all.map(a=>'<button class="friend" style="--hue:'+a.color+';--delay:-'+a.id*.45+'s" data-do="dial'+a.id+'" aria-label="Позвонить · '+a.name+'"><div class="frame">'+art.portrait(a.id)+'<span class="dial">'+icon('video')+'</span></div><b>'+a.name+'</b></button>').join('')+'</div>'+
- '<div class="smallNote">'+icon('safe')+'Версия 15.0 · Микрофон и камера включаются только по вашему выбору</div></div>');
+ '<div class="smallNote">'+icon('safe')+'Версия 16.0 · Микрофон и камера включаются только по вашему выбору</div></div>');
 }
 function caller(){
  return '<div class="caller">'+art.portrait(who.id)+'<video class="actorVideo" playsinline hidden></video><div class="prop"></div><div id="pond11"></div></div>';
@@ -284,7 +284,7 @@ function ring(i,incoming,goal=null,singing=false,play=''){
 function start(){
  if(phase!=='ring'&&phase!=='end')return;
  leave();who=all[startId];if(target){target=P.plan(settings);who=all[target.id];startId=who.id}
- invite='';game=target?'lesson':startSinging?'song':startPlay;trail=[];topicsOpen=false;paceSamples=[];
+ invite='';game=target?'lesson':startSinging?'song':startPlay;trail=[];topicsOpen=false;
  lastCmd='';adultOpen=!settings.child;repairCount=0;
  if(activity()?.group==='practice'){settings.sessions=(settings.sessions||0)+1;save()}
  idx=0;lastItem=null;context();actor=who.id;teaching=false;paused=false;lastAction='';turn=null;stack=[];repairUsed=false;
@@ -300,7 +300,7 @@ function start(){
 function updateTools(){
  const b=$('#mic');if(!b)return;
  b.innerHTML=icon(enabled?'mic':'mute');b.classList.toggle('on',enabled);b.classList.toggle('off',!enabled);
- b.title=listening?'Остановить микрофон':enabled?'Слушать ещё раз':'Включить микрофон';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',!!listening);
+ b.title=enabled?'Выключить микрофон':'Включить микрофон';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',!!listening);
  for(const [k,val] of [['cam',!!cam],['audio',settings.volume]]){
   const button=$('[data-do="'+k+'"]');button.classList.toggle('active',val);button.setAttribute('aria-pressed',val);
   if(k==='audio'){button.setAttribute('aria-label',val?'Выключить звук':'Включить звук');button.innerHTML=icon('sound')+(val?'':'Вкл');button.classList.toggle('silenced',!val)}
@@ -441,6 +441,7 @@ function specialAnswer(raw){
  if(object(turn.item)==='🍃'&&choose('На')&&is('листик|лист|вот лист|на лист|держи лист|помогу|на вот|помоги'))return choose('На');
  if(object(turn.item)==='🍐'&&choose('На')&&is('на грушу|на груша|на кусочек|держи грушу'))return choose('На');
  if(object(turn.item)==='🍎'&&choose('На')&&is('на яблоко|держи яблоко|на кусочек|яблочко'))return choose('На');
+ if(choose('Ля-ля')&&is('ля|ля ля|ля ля ля|ляля|ляляля|ла ла|ла ла ла|я я я'))return choose('Ля-ля');
  if(choose('Пой')&&is('ля|ля ля|ля ля ля|ляля|ла ла|спеть|песенку|давай споем|sing a song'))return choose('Пой');
  if(choose('Обними')&&is('обнять мишку|обними мишку|пожалей|обнять его|обнять меня'))return choose('Обними');
  if(choose('Смотри')&&is('я|я тоже|вот|я лечу|лечу|и я|так|вот так|смотри как'))return choose('Смотри');
@@ -480,7 +481,7 @@ function beat(){
  });
 }
 
-let target=null,game='',invite='',trail=[],topicsOpen=false,startId=0,paceSamples=[],waitingSince=0;
+let target=null,game='',invite='',trail=[],topicsOpen=false,startId=0;
 const current=()=>teaching?D.teach:activity()?activity().turns:game==='song'?M.turns(who.id):game==='lesson'?P.lesson(target.key,target.n):P.games[game]||who.turns;
 const inputMenu=()=>paused?[{word:'Играть',item:'▶️'},{word:'Пока',item:'👋'}]:turn.options;
 const object=x=>x==='*'?lastItem:x;
@@ -499,19 +500,7 @@ function showTopics(){
  topicsOpen=!topicsOpen;openTray=false;resetAnswer();drawAnswers();guide();updateTools();
  if(!topicsOpen&&enabled)listen();
 }
-function samplePause(){
- const dt=performance.now()-waitingSince;
- if(!invite&&!paused&&!topicsOpen&&!openTray&&dt>700&&dt<14000){
-  paceSamples.push(dt);
-  if(paceSamples.length>7)paceSamples.shift();
- }
-}
-function pictureTime(){
- if(settings.waitMs)return settings.waitMs;
- if(!paceSamples.length)return 3800;
- const sorted=paceSamples.slice().sort((a,b)=>a-b);
- return Math.max(2400,Math.min(6200,Math.round(sorted[Math.floor(sorted.length/2)]+450)));
-}
+function pictureTime(){return settings.thinkMs??8000}
 function restoreHero(id){
  if(id!==who.id){
   who=all[id];recorded?.warm(id);
@@ -607,10 +596,36 @@ function cycleLanguage(){
  if(phase==='wait'){drawAnswers();guide();if(enabled)listen()}
 }
 
-let speechInFlight=false;
+let speechInFlight=false,waitToken=0,relisten=0,micFaults=0;
+const stopRetry=()=>{clearTimeout(relisten);relisten=0};
+function rearm(ms=420){
+ stopRetry();
+ const token=seq,pass=waitToken;
+ relisten=setTimeout(()=>{
+  if(token!==seq||pass!==waitToken||!enabled||phase!=='wait'||listening||reading)return;
+  attempted=false;listen();
+ },ms);
+}
+function confirmChoice(answer){
+ const n=/^pick[01]$/.test(answer)?Number(answer[4]):-1;
+ const option=n>=0?inputMenu()[n]:null;
+ const candidate=option?.word||P.topics[answer]?.[2]||(turn.song?turn.line:'');
+ const word=window.NicoleCast?.source(10,candidate)!=null?candidate:'Покажи мне, пожалуйста.';
+ confirmation=answer;waitToken++;stopRetry();
+ recMessage='Верно? Скажи «да» или «нет»';reveal();guide();
+ speak(word,()=>{
+  if(phase!=='wait'||confirmation!==answer)return;
+  $('#phrase').textContent=word.replace(/[.!?…]+$/,'')+'?';
+  guide();rearm(220);
+ },null,10);
+}
+function rejectChoice(){
+ hush();resetAnswer();mood('wait');wait();
+}
+
 const thinking=()=>game==='duet'&&!paused&&!shown&&!confirmation&&phase==='wait';
 function closeMic(){
- speechInFlight=false;
+ stopRetry();speechInFlight=false;
  const old=listening;listening=null;clearTimeout(micTimer);
  if(old){old.onspeechstart=old.onspeechend=old.onresult=old.onend=old.onerror=old.onnomatch=old.onstart=null;try{old.abort()}catch{}}
  if($('#mic'))$('#mic').classList.remove('hearing');
@@ -622,41 +637,55 @@ function toggleMic(){
  if(phase==='hint'){ask(true);reveal()}
  if(openTray||topicsOpen){openTray=topicsOpen=false;drawAnswers()}
  if(!recognizer){notify('В этом браузере нет распознавания речи. Выберите картинку или пульт.');reveal();return}
- if(enabled&&listening){enabled=false;settings.voiceStart=false;save();closeMic();recMessage='Микрофон выключен';guide();updateTools();return}
+ if(enabled&&phase==='wait'){enabled=false;settings.voiceStart=false;save();closeMic();recMessage='Микрофон выключен';guide();updateTools();return}
  if(enabled&&phase!=='wait'){enabled=false;settings.voiceStart=false;save();updateTools();return}
  if(!consent){
-  if(!confirm('Включить распознавание речи в этой вкладке? Браузер может передавать голос своей службе распознавания. Игра не сохраняет звук или расшифровки. Слушаем в паузах по одной фразе. Если непонятно, микрофон откроется ещё один раз. Язык можно выбрать в разделе «Родителям».'))return;
+  if(!confirm('Включить распознавание речи в этой вкладке? Браузер может передавать голос своей службе распознавания. Игра не сохраняет звук или расшифровки. В паузах микрофон снова включается после тишины, пока вы не выключите его или не закончите звонок. Язык можно выбрать в разделе «Родителям».'))return;
   consent=true;
  }
  enabled=true;resetAnswer();context();updateTools();
  if(phase==='wait'){if(shown)drawAnswers();listen()}else notify('Микрофон включится после реплики.');
 }
 function listen(){
- if(!enabled||!consent||!recognizer||listening||reading||phase!=='wait'||document.hidden||confirmation||openTray||topicsOpen||attempted)return;
+ if(!enabled||!consent||!recognizer||listening||reading||phase!=='wait'||document.hidden||openTray||topicsOpen||attempted)return;
  attempted=true;sessionType('auto');
  const token=seq;
- function failed(message,retry=false){
+ function failed(message,kind='error'){
   if(token!==seq||phase!=='wait')return;
   closeMic();recMessage=message;
-  if(!thinking())reveal();
+  if(kind==='quiet')micFaults=0;
+  if(kind==='denied'||(kind==='error'&&++micFaults>=3)){
+   enabled=false;confirmation='';reveal();
+  }else rearm(kind==='quiet'?400:850);
   updateTools();guide();
-  if(retry&&repairCount===0&&!paused){
-   repairCount++;attempted=false;
-   after(450,()=>{if(!listening)listen()})
-  }
  }
  try{
   const r=listening=new recognizer();r.lang=micLang();r.interimResults=false;r.continuous=false;r.maxAlternatives=1;
   const valid=()=>token===seq&&phase==='wait'&&listening===r;
-  r.onspeechstart=()=>{if(valid())speechInFlight=true};
-  r.onspeechend=()=>{if(valid())speechInFlight=false};
-  r.onstart=()=>{if(valid()){recMessage='Слушаю…';guide();$('#mic').classList.add('hearing')}};
+  function watchdog(ms){
+   clearTimeout(micTimer);
+   micTimer=setTimeout(()=>{if(valid())failed('Слушаю ещё раз…','quiet')},ms);
+  }
+  r.onspeechstart=()=>{if(valid()){speechInFlight=true;watchdog(20000)}};
+  r.onspeechend=()=>{if(valid()){watchdog(4500);recMessage='Секундочку…';guide()}};
+
+  r.onstart=()=>{if(valid()){recMessage=confirmation?'Верно? Скажи «да» или «нет»':'Слушаю…';guide();$('#mic').classList.add('hearing')}};
   r.onresult=e=>{
    if(!valid())return;
    const result=e.results[e.resultIndex||0];if(!result?.isFinal)return;
    const alt=result[0],raw=alt?.transcript||'';
+   micFaults=0;
    const answer=interpret(raw);
    closeMic();updateTools();
+   if(confirmation){
+    const text=W.norm(raw);
+    if(V.exact(text,'стоп|стой|хватит|stop|пауза'))return answerAction('no');
+    if(V.exact(text,'пока|пока пока|все|tschüss|tschuss|bye|goodbye'))return goodbye();
+    if(V.exact(text,'нет|неа|не так|не надо|не хочу|nein|no'))return rejectChoice();
+    if(V.exact(text,'да|ага|угу|верно|давай|ja|yes')||answer===confirmation)return answerAction('confirmWord');
+    if(!answer){rearm();return}
+    confirmation='';
+   }
    if(practiceWord()&&/^(ля|ла|la)([ .,!-]*(ля|ла|la)){0,2}[.!]*$/i.test(raw.trim())){
     const index=turn.options.findIndex(o=>o.item==='music');
     if(index>=0){previewWord(index,'Петь');return}
@@ -664,31 +693,26 @@ function listen(){
    if(!answer){
     if(game==='duet'&&!paused){
      recMessage='Я жду. Можно попробовать ещё раз.';guide();
-     if(!repairCount){repairCount++;attempted=false;after(400,listen)}
+     rearm()
      return;
     }
-    recMessage=raw?'Слышу «'+raw.slice(0,42)+'». Можно показать.':'Можно показать или попробовать ещё раз.';
-    reveal();guide();
-    if(raw&&!repairUsed&&!paused&&repairCount<1){
-     repairUsed=true;repairCount++;aside(D.repair,null,'',true)
-    }
+    recMessage='Я слушаю. Можно повторить.';guide();rearm();
     return;
    }
-   if(game==='duet'&&(answer==='no'||answer==='bye'))return answerAction(answer);
-   if(settings.verify||!Number.isFinite(alt.confidence)||alt.confidence<.72){
-    confirmation=answer;recMessage='Слышу «'+raw.slice(0,42)+'». Верно?';reveal();guide();return;
+   if(['no','bye','done'].includes(answer))return answerAction(answer);
+   if(settings.verify||!Number.isFinite(alt.confidence)||alt.confidence<.67){
+    confirmChoice(answer);return;
    }
    answerAction(answer);
   };
-  r.onnomatch=()=>{if(valid())failed('Не разобралось. Покажи или нажми микрофон.',true)};
+  r.onnomatch=()=>{if(valid())failed('Слушаю ещё раз…','quiet')};
   r.onerror=e=>{
    if(!valid())return;
    const denied=['not-allowed','service-not-allowed','language-not-supported','audio-capture'].includes(e.error);
-   if(denied)enabled=false;
-   failed(denied?'Речь недоступна. Можно показать.':e.error==='no-speech'?'Я жду. Можно показать.':'Попробуйте микрофон ещё раз или покажите.',!denied&&thinking()&&e.error==='no-speech');
+   failed(denied?'Речь недоступна. Можно показать.':'Пробую ещё раз…',denied?'denied':e.error==='no-speech'?'quiet':'error');
   };
-  r.onend=()=>{if(valid())failed('Я жду. Чтобы сказать ещё раз, нажми микрофон.',thinking())};
-  micTimer=setTimeout(()=>{if(valid())failed('Я жду. Можно ответить картинкой.')},12500);
+  r.onend=()=>{if(valid())failed('Слушаю ещё раз…','quiet')};
+  watchdog(15500);
   recMessage='Включаю микрофон…';updateTools();guide();r.start();
  }catch{failed('Микрофон недоступен. Можно показать.')}
 }
@@ -702,6 +726,8 @@ function interpret(raw){
   const short=words.replace(new RegExp('^'+name+' | '+name+'$','g'),'');
   if(short&&short!==words)raw=short;
   if(who.id===7&&idx===3&&/^еще( раз)?$/.test(short))return 'pick0';
+  if(who.id===7&&idx===5&&/^(я хочу петь|я пою|я буду|я спою)$/.test(short))return 'pick0';
+  if(who.id===7&&idx===6&&/^(спой|ты пой|пой ты|ты)$/.test(short))return 'pick1';
   if(who.id===7&&idx===5&&/^(пой|петь|спой|ты пой|тяп тяп)$/.test(short))return 'pick1';
  }
  if(!paused&&!game&&!teaching&&!invite&&who.id===6){
@@ -764,9 +790,12 @@ function picture(o,i){
 function drawAnswers(){
  if(phase!=='wait')return;
  const list=inputMenu();
- const topic=P.topics[confirmation];
- const extra=game==='duet'&&confirmation&&!confirmation.startsWith('pick')?['👂','Да, так']:confirmation==='wholeStory'?['📖','Моя история']:/^imitate[0-9]$/.test(confirmation)?[V.deck['echo'+confirmation.slice(-1)].pic,V.deck['echo'+confirmation.slice(-1)].title]:/^cmd[0-2]$/.test(confirmation)?[turn.commands[+confirmation[3]].item,turn.commands[+confirmation[3]].word]:confirmation==='fullSong'?[turn.item,turn.full]:confirmation==='verse'?[turn.item,M.pieces[who.id][1]]:confirmation==='ballHere'?['⚽','Мяч']:confirmation==='clarify'?['🧺','Выбрать']:topic?[topic[1],topic[3]]:confirmation==='back'?['↩️','Вернуться']:Object.hasOwn(D.social,confirmation)?D.social[confirmation]:null;
- $('.pick').innerHTML=extra?'<button data-do="confirmWord" class="acceptWord"><span>'+extra[0]+'</span>'+extra[1]+'</button>'+btn('retry','По-другому','repeat','',true):
+ if(confirmation){
+  $('.pick').innerHTML='<div class="choice"><button class="tile agree16" data-do="confirmWord" aria-label="Да"><span>👍</span><strong>Да</strong></button></div>'+
+   '<div class="choice"><button class="tile deny16" data-do="retry" aria-label="Нет"><span>🙅</span><strong>Нет</strong></button></div>';
+  $('#tray').hidden=true;return;
+ }
+ $('.pick').innerHTML=
   shown?list.map(picture).join(''):thinking()?'<div class="listen12" aria-hidden="true">'+(wordHint>=0?'<span class="sample13">'+Pond.icon(turn.options[wordHint].item)+'</span>':'')+'<span>👂</span><i></i><i></i><i></i></div>':'';
  $('#tray').hidden=!openTray&&!topicsOpen;
  $('#tray').classList.toggle('topicTray',topicsOpen);
@@ -776,6 +805,7 @@ function drawAnswers(){
 function reveal(){if(phase==='wait'){shown=true;drawAnswers()}}
 function guide(){
  if(phase!=='wait')return;
+ if(confirmation){$('#guide').textContent='Верно? Скажи «да» или «нет»';return}
  if(thinking()){
   $('#guide').textContent=listening?'Слушаю…':!enabled?'Твой ход · для ответа голосом включите микрофон':recMessage&&attempted?'Можно снова нажать микрофон':'Твой ход';
   return;
@@ -848,34 +878,34 @@ function ask(silent=false){
  speak(turn.line,wait,turn.key||(!invite&&activity()?'v9-'+game+'-'+who.id+'-'+idx:null),turn.verse!==undefined?23:turn.tune!==undefined?22:who.id);
 }
 function wait(){
- phase='wait';waitingSince=performance.now();mood('wait');sceneProp();
+ const pass=++waitToken;micFaults=0;
+ phase='wait';mood('wait');sceneProp();
  $('#phrase').textContent=paused?'Хорошо. Остановимся.':turn.line;
  $('#answerTools').hidden=false;updateTools();guide();share();
  if(enabled)after(155,listen);
- // Start only once playback has finished. No timer submits an answer or starts a new line.
- if(game==='duet'&&!paused){
-  drawAnswers();
-  const delay=wordHint>=0?Math.max(3000,settings.thinkMs??6000):(settings.thinkMs??6000);
-  const offer=()=>{
-   if(!thinking())return;
-   if(speechInFlight){after(300,offer);return}
-   reveal();guide();
-  };
-  if(delay===0)offer();else after(delay,offer);
-  return;
+ // A single hint. The clock never commits an answer.
+ if(paused||invite||settings.instant||turn.commands&&lastCmd||settings.thinkMs===0){reveal();return}
+ const ready=()=>pass===waitToken&&phase==='wait'&&!topicsOpen&&!openTray&&!confirmation&&!shown;
+ function cards(){
+  if(!ready())return;
+  if(speechInFlight||reading){after(350,cards);return}
+  reveal();guide()
  }
- if(paused||invite||settings.instant||recMessage||turn.commands&&lastCmd){reveal()}
- if(paused)return;
- const delay=turn.open&&!settings.waitMs?Math.max(4200,pictureTime()):pictureTime();
- after(delay,()=>{
-  if(phase!=='wait'||topicsOpen||openTray||confirmation)return;
-  $('.caller').classList.add('listen');if(!shown)reveal();guide();
- });
- after(delay+2700,()=>{
-  if(phase!=='wait'||topicsOpen||openTray||confirmation||recMessage||remote.ready()||enabled)return;
-  if(game==='duet'||listening||!settings.hints){reveal();guide();return}
-  model();
- });
+ function offer(){
+  if(!ready())return;
+  if(speechInFlight||reading){after(350,offer);return}
+  const word=turn.song||turn.tune!==undefined||turn.verse!==undefined?turn.line:inputMenu()[0]?.word;
+  if(wordHint>=0||!word||!settings.volume||!settings.hints||window.NicoleCast.source(10,word)==null)return cards();
+  closeMic();attempted=false;recMessage='Можно вместе';guide();
+  speak(word,()=>{
+   if(phase!=='wait'||pass!==waitToken)return;
+   $('#phrase').textContent=turn.line;
+   recMessage='';mood('wait');guide();
+   if(enabled)rearm(220);
+   after(5000,cards);
+  },null,10);
+ }
+ after(pictureTime(),offer);
 }
 function model(single){
  if(phase==='hint'){hush();phase='wait'}
@@ -931,7 +961,10 @@ function answerAction(a){
  if(a==='demo')return demo();
  if(phase==='hint'&&(a.startsWith('pick')||Object.hasOwn(D.social,a)||Object.hasOwn(P.topics,a)||a==='back')){hush();phase='wait'}
  if(phase!=='wait')return;
- if(a==='confirmWord'&&confirmation){const accepted=confirmation;confirmation='';answerAction(accepted);return}
+ if(a==='confirmWord'&&confirmation){
+  const accepted=confirmation;hush();resetAnswer();answerAction(accepted);return
+ }
+ if(a==='retry'&&confirmation)return rejectChoice();
  if(a==='retry'){resetAnswer();reveal();guide();if(enabled)listen();return}
  if(!paused&&game==='duet')return respondDuet(a);
  if(!paused&&a==='back')return returnToFriend();
@@ -976,7 +1009,7 @@ function answerAction(a){
   if(a==='pick1')return goodbye();
   remember();paused=false;repairUsed=false;ask();return;
  }
- samplePause();
+
  if(invite){if(option.to==='join')join();else decline();return}
  if(option.to==='pause')return stopStory();
  if(option.to==='end'){
@@ -1086,6 +1119,41 @@ const options=(arr,n)=>arr.map(([val,label])=>'<option value="'+val+'" '+(String
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const words=()=>[...new Set([...vocab,...V.goals.flatMap(g=>[g.w,g.phrase]),...P.keys.flatMap(k=>P.paths[k].steps),...W.targets,...Object.keys(settings.words)])];
 const dateStr=t=>new Date(t).toLocaleDateString('ru-RU',{day:'2-digit',month:'short',year:'numeric'});
+async function offlineCheck(retry=false){
+ const box=$('#offline16'),sw=window.navigator?.serviceWorker;
+ if(!box)return;
+ if(!sw){box.textContent='Этот браузер не поддерживает сохранение игры без интернета.';return}
+ const fail='Загрузка не завершена. Подключитесь к интернету и нажмите «Проверить и дозагрузить».';
+ box.textContent=retry?'Проверяю и загружаю недостающие файлы…':'Проверяю сохранённые файлы…';
+ let timer,channel;
+ try{
+  const ready=async()=>{
+   let reg=await sw.getRegistration('./');
+   if(retry){
+    if(!reg)reg=await sw.register('./sw.js',{updateViaCache:'none'});
+    else if(!reg.installing)await reg.update().catch(()=>{});
+   }
+   reg=await sw.ready;
+   const worker=reg.installing||reg.waiting||reg.active;
+   if(!worker)throw Error();
+   if(worker.state!=='activated')await new Promise((resolve,reject)=>{
+    const check=()=>{
+     if(worker.state==='activated')resolve();
+     if(worker.state==='redundant')reject();
+    };
+    worker.addEventListener('statechange',check);check();
+   });
+   channel=new MessageChannel();
+   return await new Promise(resolve=>{
+    channel.port1.onmessage=e=>resolve(e.data);
+    worker.postMessage({type:retry?'OFFLINE16_RETRY':'OFFLINE16_CHECK'},[channel.port2]);
+   });
+  };
+  const result=await Promise.race([ready(),new Promise((_,reject)=>{timer=setTimeout(reject,45000)})]);
+  box.textContent=result.ready?'Готово для игры без интернета. Наборы звука — '+result.saved+' из '+result.total+'.':fail;
+ }catch{box.textContent=fail}
+ finally{clearTimeout(timer);channel?.port1.close()}
+}
 function parents(){
  leave();phase='parent';
  const clips=[];
@@ -1098,9 +1166,10 @@ function parents(){
   for(const id of speakers)d.turns.forEach((t,n)=>clips.push(['v9-'+d.key+'-'+id+'-'+n,all[id].name+' · '+d.title+' · '+t.line]));
  }
  clips.sort((a,b)=>Number(!a[1].startsWith('Папа')&&!a[1].startsWith('Мама'))-Number(!b[1].startsWith('Папа')&&!b[1].startsWith('Мама')));
- show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям · 15.0</b></nav>'+
+ show('<div class="parent"><nav>'+btn('home','К друзьям','back','',true)+'<b>Родителям · 16.0</b></nav>'+
+ '<h2>Игра без интернета</h2><section><p id="offline16" role="status">Проверяю загрузку…</p>'+btn('cache16','Проверить и дозагрузить','repeat','',true)+'<p>Для распознавания речи может понадобиться интернет. Без связи можно выбирать картинки и слушать сохранённые записи.</p></section>'+
  '<h2>Сначала слово</h2><section><label class="split">Фрукты, количество и движения<select id="practiceWords">'+options([[1,'Подсказать слово'],[0,'Выбрать сразу']],settings.practiceWords===false?0:1)+'</select></label><p>На детском экране включите микрофон. Касание картинки озвучит слово, затем герой снова слушает. Можно ответить иначе. Если голос не распознан, удерживайте кнопку с ползунками и выберите ответ за ребёнка или используйте пульт. При выключенном микрофоне после паузы можно повторно коснуться той же картинки.</p></section>'+
- '<h2>Время на ответ</h2><section><label class="split">Пауза до картинок<select id="thinkMs">'+options([[6000,'6 секунд'],[9000,'9 секунд'],[12000,'12 секунд'],[3000,'3 секунды'],[0,'Сразу']],settings.thinkMs??6000)+'</select></label><p>В трёх главных звонках отсчёт начинается, когда герой замолкает. При желании включите микрофон. Пока горит зелёный микрофон, Николь может ответить вслух. Если она молчит, появляются картинки и игра ждёт. Взрослый может открыть картинки раньше через инструменты или выбрать ответ на пульте.</p></section>'+
+ '<h2>Время на ответ</h2><section><label class="split">Пауза до подсказки<select id="thinkMs">'+options([[8000,'8 секунд'],[6000,'6 секунд'],[9000,'9 секунд'],[12000,'12 секунд'],[3000,'3 секунды'],[0,'Сразу картинки']],settings.thinkMs??8000)+'</select></label><p>После подсказки даём ещё пять секунд. Игра ждёт ответа. Когда микрофон в трёх мирах выключен, картинки видны сразу.</p></section>'+
  '<h2>Николь выбирает</h2><section><p>У Коровы Му можно устроить праздник с угощением и концертом. На сцене можно сказать «танцуй», «прыгай» или «спой». Зайчик предлагает лодочку, Червячок — игру с лягушкой. В обоих звонках можно сразу выбрать песенку. Включите микрофон по желанию. Лягушка откликается на «ква-ква». В игре с количеством это не означает «два».</p><p>Если Николь показывает пальцы, подтвердите её выбор в режиме взрослого или на пульте. Игра не распознаёт пальцы камерой. «Eine, eine» вызывает уточнение. Принимаются «одна», «две», «два», «eine» и «zwei», если браузер их распознал. Для немецких ответов можно выбрать DE. Удерживайте картинку, чтобы услышать пример. Ладонь ставит игру на паузу.</p></section>'+
  '<h2>Песенки с героями</h2><section><label class="split">Дополнительное эхо<select id="duetLevel">'+options([[0,'Только знакомый ритм'],[1,'Ми-ми-ма'],[2,'Ми-ма'],[3,'Та-па'],[4,'Та-па-ля']],settings.duetLevel??1)+'</select></label><p>В конце звонка можно попробовать одну смену звуков, если все три песенки прозвучали целиком. Новый уровень выбираете вы. После короткого ответа герой допоёт и споёт дальше по два слога. Никаких баллов и обязательных повторов.</p><p>Сначала включите микрофон в звонке. Здесь он начинает на русском. Распознавание слышит слова приблизительно и не оценивает произношение. Если Николь спела, а микрофон пропустил, подтвердите на пульте «Слышал всю песенку». Картинка с нотами позволяет спеть вместе. Если во время выбора спеть знакомый мотив, герой подпоёт и вернётся к вопросу. Круглая стрелка повторяет ход.</p></section>'+
  '<h2>Три слова для игры</h2><section><p>В разделе «Все друзья и игры» на карточке слова меняются по очереди. Зайчик, Червячок и Му показывают их в разных звонках. Выберите три слова или закрепите одну цепочку ниже. Касания и ответы микрофона не меняют оценки.</p><div id="daily"></div>'+
@@ -1110,15 +1179,14 @@ function parents(){
  '<h2>Как играть</h2><section><p>Попробуйте один звонок, потом повторите игру с настоящей игрушкой. Сядьте лицом друг к другу. Подхватите жест или слог и добавьте одно слово. Не требуйте повторить. Остановитесь, если Николь устала.</p><p>Ладошка останавливает игру. Кнопка «Картинки» открывает картинки сразу. Кнопка «Вместе» показывает диалог двух друзей. В пульте можно выбрать и неожиданный ответ. При шуме лучше отвечать касанием. У воды отложите экран.</p>'+
  '<p>Если Николь сменила тему, нажмите «Друзья» и выберите картинку. Герой предложит новую игру и подождёт согласия. «Вернуться» откроет прежний вопрос. Кнопка DE, RU или EN меняет язык микрофона.</p>'+
  '<label class="split">Подсказки в обычных звонках<select id="mode">'+options([['auto','По наблюдениям'],['simple','Слова'],['phrase','Короткие фразы']],settings.mode)+'</select></label>'+
- '<label class="split">Пауза перед картинками<select id="waitMs">'+options([[0,'По темпу игры'],[2400,'Короткая'],[4500,'Средняя'],[6500,'Длинная']],settings.waitMs)+'</select></label>'+
  '<label class="split">Картинки<select id="instant">'+options([[0,'После паузы'],[1,'Сразу']],+settings.instant)+'</select></label>'+
- '<label class="split">Подсказка голосом после паузы<select id="hints">'+options([[1,'Да, без микрофона'],[0,'Только вручную']],+settings.hints)+'</select></label>'+
+ '<label class="split">Подсказка голосом после паузы<select id="hints">'+options([[1,'Одна подсказка'],[0,'Только вручную']],+settings.hints)+'</select></label>'+
  '<label class="split">Темп голоса<select id="pace">'+options([[.88,'Медленнее'],[1,'Обычный'],[1.1,'Быстрее']],settings.pace)+'</select></label></section>'+
  '<h2>Как услышать ответ</h2><section><p>Нажмите микрофон в звонке. Браузер может передавать звук своей службе распознавания. Сама игра не сохраняет голос и расшифровки. Микрофон слушает одну фразу после реплики, пока подсвечен. Для новой попытки нажмите его снова. Чтобы выключить, нажмите во время прослушивания.</p>'+
  '<p>Проверяем целую фразу на выбранном языке. Знакомые варианты «Hallo», «Hi», «nein», «Tschüss», «goodbye», «чао» и русские слова учитываются, если браузер их разобрал. Он может ошибиться или услышать другого человека. На один ход выбирается один язык распознавания. Ответы героев всегда по-русски.</p>'+
  '<p>'+(recognizer?'Распознавание можно попробовать на этом устройстве.':'Браузер не поддерживает распознавание. Доступны картинки и пульт.')+'</p>'+
  '<label class="split">Язык микрофона<select id="lang">'+options([['de-DE','Немецкий'],['ru-RU','Русский'],['en-US','Английский']],settings.lang)+'</select></label>'+
- '<label class="split">Проверять услышанное касанием<select id="verify">'+options([[0,'Если ответ неуверенный'],[1,'Всегда']],+settings.verify)+'</select></label>'+
+ '<label class="split">Уточнять ответ голосом или касанием<select id="verify">'+options([[0,'Если ответ неуверенный'],[1,'Всегда']],+settings.verify)+'</select></label>'+
  '<label class="split">Микрофон в новых звонках<select id="voiceStart">'+options([[0,'Включать вручную'],[1,'После согласия в этой вкладке']],+settings.voiceStart)+'</select></label>'+
  '<h2>Слова для трёх миров</h2><p>Лес · «прыгай», «ещё», «высоко», «быстро», «ам», «спать», «вставай», «иди сюда», «подружка», «спрячься» и «путаница». После «петь» придумайте слоги сами или скажите «вместе» для игры по образцу.</p><p>Магазин · «дай арбуз», «две дыни», «на», «помоги». Площадка · «можно», «я тоже», «моя очередь», «дай мяч», «на». В любом мире работают «стоп», «пока» и названия мест.</p><p>Миры слушают по-русски. После восьми секунд тишины прозвучит пример, ещё через пять появятся картинки. Если микрофон выключен, они доступны сразу. Удерживайте ползунки в паузе, чтобы подтвердить жест или добавить нераспознанное слово. Голос ребёнка игра не записывает.</p>'+
  '<p>Если браузер постоянно слышит одно и то же приближение, добавьте его здесь. Знакомые слова имеют приоритет. Варианты хранятся только в этом браузере.</p><div class="row"><input id="form" placeholder="Как услышал iPad" maxlength="32" aria-label="Вариант слова"><select id="target" aria-label="Значение">'+options([...new Set([...Object.values(window.WorldGame?.labels||{}),...W.targets])].map(w=>[w,w]),'Дай')+'</select>'+btn('alias','Связать')+'</div><div id="aliases"></div></section>'+
@@ -1126,7 +1194,7 @@ function parents(){
  '<h2>Родной голос</h2><section><p>Выберите фразу героя и добавьте аудио или видео до 20 секунд. С аудио останется нарисованный герой. Для мамы и папы можно добавить короткое видео с лицом крупным планом. У рисунков движение губ приблизительное. Записи хранятся в этом браузере. Сохраните оригиналы отдельно.</p>'+
  '<select id="clip" aria-label="Реплика">'+options(clips,clips[0][0])+'</select><p id="clipMsg"></p><video id="preview" playsinline controls hidden></video><div class="row"><label class="input">'+icon('video')+'Добавить запись<input type="file" accept="video/*,audio/*" id="upload"></label>'+btn('deleteClip','Удалить эту запись')+'</div></section>'+
  '<h2>Словарь Николь</h2><section><p>Отметки ставит взрослый. Слова и приближения на разных языках можно добавлять отдельно. Отмечайте, когда Николь сама употребила слово с другим человеком вне игры. Дата первой отметки каждого уровня сохраняется.</p><div id="recent"></div><div class="row"><input id="newWord" maxlength="40" placeholder="Новое слово или фраза" aria-label="Новое слово">'+btn('addWord','Добавить')+'</div><div id="dictionary"></div></section></div>');
- dictionary();previewClip();
+ dictionary();previewClip();offlineCheck();
 }
 function dictionary(){
  planPanel();dailyPanel();
@@ -1188,7 +1256,6 @@ app.addEventListener('change',ev=>{
  if(el.id==='practiceWords')settings.practiceWords=el.value==='1';
  if(el.id==='thinkMs')settings.thinkMs=+el.value;
  if(el.id==='duetLevel')settings.duetLevel=+el.value;
- if(el.id==='waitMs')settings.waitMs=+el.value;
  if(el.dataset.goal!==undefined){
   const p=P.plan(settings);noteWord(p.steps[+el.dataset.goal],+el.value);dictionary();return;
  }
@@ -1217,6 +1284,7 @@ app.addEventListener('click',async ev=>{
  if(a==='home'||a==='end'){home();if(a==='end'){tone('bye');after(550,()=>{if(originalType!==undefined)sessionType(originalType)})}}
  else if(a==='check')checkSound();
  else if(a==='parent')parents();
+ else if(a==='cache16')offlineCheck(true);
  else if(a==='concert'||a==='closeConcert')concert();
  else if(a.startsWith('tune'))ring(+a.slice(4),false,null,true);
  else if(a==='sing')singNow();
@@ -1236,7 +1304,7 @@ app.addEventListener('click',async ev=>{
  else if(a==='audio'){context();settings.volume=!settings.volume;save();if(phase!=='ending')ask()}
  else if(a==='mic'&&phase!=='ending')toggleMic();
  else if(a==='cam')openCamera();
- else if(a==='show'){if(phase==='hint')ask(true);if(phase==='wait'){topicsOpen=openTray=false;if(confirmation){confirmation='';recMessage=''}reveal();guide()}}
+ else if(a==='show'){if(phase==='hint')ask(true);if(phase==='wait'){topicsOpen=openTray=false;if(confirmation)return rejectChoice();reveal();guide()}}
  else if(a==='model')model();
  else if(a.startsWith('hear'))model(+a.slice(4));
  else if(a==='tray'&&phase==='wait'){

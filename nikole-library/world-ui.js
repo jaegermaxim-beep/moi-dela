@@ -3,16 +3,17 @@ window.NicoleWorlds=(()=>{
  const names=Art.names,worlds=Object.keys(names),$=s=>document.querySelector(s);
  let env,epoch=0,rec=null,busy=false,micOn=false,open=false,screen='',state=null;
  let current,waiting=false,hasHelp=false,modelled='',promptTimer,retry,recognitionTimer,failures=0,hearing=false;
+ let active=false;
  let tasks=[],confirming='',lastMiss='',adult=false,hold=0;
  const btn=(w,label,html,c='')=>'<button class="'+c+'" data-w="'+w+'" aria-label="'+label+'">'+html+'</button>';
  const steps={forest:['Прыгни вместе с папой!','Покажите один прыжок и подождите. Пусть Николь сама попросит ещё или покажет два пальца.'],
- shop:['Откроем магазин на столе?','Положите рядом два фрукта. Пусть Николь попросит один и решит, нужен ли второй.'],
+ shop:['Откроем магазин на столе?','Предложите один фрукт. Пусть Николь решит, добавить ли второй и третий.'],
  park:['Теперь поиграем в мяч!','Покатите Николь настоящий мяч. Подождите, пока она сама захочет вернуть его или попросить ещё.']};
- const tips={forest:'Прыгай · Ещё · Подружка · Путаница · Петь · Вместе · Спать · Вставай · Ам · Иди сюда',shop:'Арбуз · Дай дыню · Два арбуза · Ещё · На · Помоги',park:'Привет · Можно · Я тоже · Моя очередь · Дай мяч · На · Помоги'};
+ const tips={forest:'Прыгай · Ещё · Две лягушки · Три · Подружка · Путаница · Петь · Вместе · Спать · Вставай · Ам · Иди сюда',shop:'Арбуз · Дай дыню · Два арбуза · Ещё · Три · На · Помоги',park:'Привет · Можно · Я тоже · Моя очередь · Дай мяч · На · Помоги'};
  function delay(ms,f){const id=epoch;tasks.push(setTimeout(()=>{if(id===epoch)f()},ms))}
  function close(){
   clearTimeout(retry);clearTimeout(recognitionTimer);
-  const old=rec;rec=null;hearing=false;
+  const old=rec;rec=null;hearing=false;active=false;
   if(old){old.onresult=old.onerror=old.onend=old.onstart=old.onspeechstart=old.onspeechend=null;try{old.abort()}catch{}}
  }
  function cancel(){
@@ -26,15 +27,15 @@ window.NicoleWorlds=(()=>{
  }
  function micLabel(){
   const b=$('[data-w="mic"]');if(!b)return;
-  b.classList.toggle('active14',!!rec);b.classList.toggle('on14',micOn);b.setAttribute('aria-pressed',String(micOn));
-  b.innerHTML=icon(micOn?'mic':'mute')+(screen==='map'?'<span>'+(micOn?'Слушаю':'Играть голосом')+'</span>':'');
+  b.classList.toggle('active14',active);b.classList.toggle('on14',micOn);b.setAttribute('aria-pressed',String(micOn));
+  b.innerHTML=icon(micOn?'mic':'mute')+(screen==='map'?'<span>'+(active?'Слушаю':micOn?'Включаю…':'Играть голосом')+'</span>':'');
  }
  function map(opts){
   env=opts;open=true;screen='map';state=null;adult=false;
   const copy=['Прыгай, пой, лови комаров','Выбирай и угощай','Сыграем в мяч?'];
   env.show('<div class="map14"><nav><a href="./">'+icon('back')+'Сказки</a><b>Мир Николь</b><button data-do="parent" aria-label="Родителям">'+icon('parent')+'</button></nav>'+
    '<header><h1>Куда отправимся?</h1></header><div class="worlds14">'+worlds.map((k,i)=>btn('go:'+k,names[k],'<div class="cover14">'+Art.stage({s:G.init(k)},true)+'</div><div class="label14"><b>'+names[k]+'</b><small>'+copy[i]+'</small></div>','destination14')).join('')+'</div>'+
-   '<footer>'+btn('mic','Голосовое управление','', 'mic14')+'<button data-do="oldcalls">'+icon('phone')+'Звонки</button></footer><p class="info14" role="status"></p><small class="ver14">15.0</small></div>');
+   '<footer>'+btn('mic','Голосовое управление','', 'mic14')+'<button data-do="oldcalls">'+icon('phone')+'Звонки</button></footer><p class="info14" role="status"></p><small class="ver14">16.0</small></div>');
   micLabel();status('Скажите «лес», «магазин» или «площадка»');
   waiting=true;if(micOn)listen();
  }
@@ -50,11 +51,21 @@ window.NicoleWorlds=(()=>{
  function say(list,done){
   const token=epoch;
   const parts=list.flatMap(line=>window.WorldClips.resolve(line,state.world));
+  let index=0;
   const next=()=>{
    if(epoch!==token)return;
    if(!parts.length){$('.scene14')?.classList.remove('talk');done();return}
    const [id,key,title]=parts.shift();
-   caption(title||key);const scene=$('.scene14');
+   const scene=$('.scene14');
+   caption(title||key);
+   if(current?.counting&&state.world==='shop'&&list===current.lines){
+    const n=++index;
+    scene?.querySelectorAll?.('.basket14 div svg').forEach((el,i)=>{
+     el.classList.toggle('nextFruit16',i>=n);
+     el.classList.toggle('countFruit16',i===n-1);
+    });
+    if(n===3)caption(G.countLabel(state.item,3)+'!');
+   }
    const end=()=>{if(token!==epoch)return;scene?.classList.remove('talk');delay(145,next)};
    if(!env.settings.volume){delay(1050,end);return}
    V.play(env.context(),id,key,env.settings.pace,()=>{if(token===epoch)scene?.classList.add('talk')},end,()=>{
@@ -64,7 +75,7 @@ window.NicoleWorlds=(()=>{
   next();
  }
  function perform(r,done){
-  const kind=({jump:'jump',high:'jump',low:'jump',fast:'jump',double:'jump',dance:'spin',stamp:'stamp',eat:'jump'})[r.fx];
+  const kind=({triple:'jump',jump:'jump',high:'jump',low:'jump',fast:'jump',double:'jump',dance:'spin',stamp:'stamp',eat:'jump'})[r.fx];
   if(!kind)return say(r.lines,done);
   const stage=$('.universe14'),token=epoch;
   let beat=0;
@@ -72,7 +83,12 @@ window.NicoleWorlds=(()=>{
    if(token!==epoch)return;
    const reverse=!!((state.visits+beat)%2===0),speed=(r.fx==='fast'?1.42:1)*env.settings.pace;
    const spec={world:true,kind,key:kind+Number(reverse),low:r.fx==='low',count:state.count,reverse,seconds:4.2,still:r.fx==='eat',high:r.fx==='high'};
-   const begin=()=>{if(token===epoch)F.start(stage,spec,speed)};
+   const begin=()=>{
+    if(token!==epoch)return;
+    if(r.times>1)caption(['Один','Два','Три'][beat]);
+    else if(state.count>1&&['jump','dance'].includes(r.fx))caption(G.countLabel('',state.count)+(r.fx==='jump'?' прыгают!':' танцуют!'));
+    F.start(stage,spec,speed);
+   };
    const end=()=>{
     if(epoch!==token)return;
     if(++beat<r.times)return delay(150,one);
@@ -81,7 +97,7 @@ window.NicoleWorlds=(()=>{
    const silent=()=>{begin();delay(4200/speed,end)};
    if(env.settings.volume)V.play(env.context(),94,spec.key,speed,begin,end,silent);else silent();
   }
-  one();
+  if(r.lines.length)say(r.lines,one);else one();
  }
  function play(r){
   cancel();adult=false;state=r.s;current=r;modelled='';lastMiss='';hasHelp=false;failures=0;busy=true;screen='game';
@@ -100,13 +116,18 @@ window.NicoleWorlds=(()=>{
  function showChoices(only){
   if(screen!=='game'||!waiting)return;
   hasHelp=true;const s=state;
+  if(only&&confirming){
+   $('.options14').innerHTML=btn('card:'+confirming,'Да',Art.picture('yes',s)+'<small>Да</small>','agree16')+btn('card:no','Нет',Art.picture('no',s)+'<small>Нет</small>','deny16');return;
+  }
   const list=only||G.choices(s);
   $('.options14').innerHTML=list.map(a=>btn('card:'+a,G.labels[a]||'Повторить',Art.picture(a.split(':')[0],s)+'<small>'+label(a)+'</small>',a===modelled?'suggest14':'')).join('');
  }
  function label(a){
+  if(a.startsWith('group:'))return G.countLabel('',+a.split(':')[1]);
+  if(a.includes(':')&&!a.startsWith('echo:'))return G.countLabel(a.split(':')[0],+a.split(':')[1]);
   if(a.includes(':'))return a.startsWith('echo:')?a.slice(5):G.labels[a.split(':')[0]];
   if(a==='double')return 'Два прыжка';
-  if(a==='one'||a==='two')return G.model(state,a)[0];
+  if(a==='one'||a==='two'||a==='three')return G.model(state,a)[0];
   if(a==='train')return 'Вместе';
   return G.labels[a]||'Повторить';
  }
@@ -115,18 +136,18 @@ window.NicoleWorlds=(()=>{
   busy=false;waiting=true;
   if(!afterHint)hasHelp=false;
   env.remote.offer(names[state.world],G.choices(state).map(k=>['world:'+k,label(k)]).concat([['stop','Стоп'],['bye','Пока']]));
-  status(micOn?'Слушаю…':'Можно включить микрофон или выбрать картинку');
-  if(!micOn||state.mode==='pause'||state.mode==='travel')showChoices();
+  status(micOn?'Включаю микрофон…':'Можно включить микрофон или выбрать картинку');
+  if(!micOn||env.settings.instant||env.settings.thinkMs===0||state.mode==='pause'||state.mode==='travel'){showChoices();if(micOn)delay(220,listen);return}
   if(micOn)delay(220,listen);
   // One invitation at most. A timeout only changes the help available.
   const token=epoch;
   function help(){
    if(token!==epoch||!waiting||adult||confirming||hasHelp)return;
    if(hearing)return void(promptTimer=setTimeout(help,450));
-   if(afterHint||!micOn||!env.settings.volume)return showChoices();
+   if(afterHint||!micOn||!env.settings.volume||env.settings.hints===false)return showChoices();
    preview('',G.hint(state));
   }
-  promptTimer=setTimeout(help,afterHint?5000:8000);
+  promptTimer=setTimeout(help,afterHint?5000:(env.settings.thinkMs??8000));
  }
  function preview(k,line){
   cancel();busy=true;modelled=k;hasHelp=false;$('.options14').replaceChildren();micLabel();status('Твоя очередь');
@@ -166,13 +187,20 @@ window.NicoleWorlds=(()=>{
    if(fatal||failures>=3){
     micOn=false;confirming='';micLabel();status('Микрофон недоступен. Можно выбрать картинку.');showChoices();return;
    }
-   retry=setTimeout(listen,quiet?350:850);
+   status(quiet?'Включаю микрофон…':'Пробую ещё раз…');retry=setTimeout(listen,quiet?350:850);
   }
   try{
    r=rec=new env.recognizer();r.lang='ru-RU';r.interimResults=false;r.continuous=false;r.maxAlternatives=1;
-   r.onstart=()=>{if(valid()){micLabel();status(confirming?'Верно? Да или нет?':screen==='map'?'Лес, магазин или площадка?':hasHelp?'Слушаю. Можно и показать.':'Слушаю…')}};
-   r.onspeechstart=()=>{if(valid())hearing=true};
-   r.onspeechend=()=>{if(valid())status('Секундочку…')};
+   r.onstart=()=>{if(valid()){active=true;micLabel();status(confirming?'Верно? Да или нет?':screen==='map'?'Лес, магазин или площадка?':hasHelp?'Слушаю. Можно и показать.':'Слушаю…')}};
+   r.onspeechstart=()=>{if(valid()){
+    hearing=true;
+    clearTimeout(recognitionTimer);
+    recognitionTimer=setTimeout(()=>failure(false,true),20000);
+   }};
+   r.onspeechend=()=>{if(valid()){
+    status('Секундочку…');
+    clearTimeout(recognitionTimer);recognitionTimer=setTimeout(()=>failure(false,true),4500);
+   }};
    r.onend=()=>failure(false,true);r.onnomatch=()=>failure(false,true);
    r.onerror=e=>failure(['not-allowed','service-not-allowed','language-not-supported','audio-capture'].includes(e.error),e.error==='no-speech');
    r.onresult=e=>{
@@ -190,7 +218,7 @@ window.NicoleWorlds=(()=>{
     const legal=screen==='game'&&a&&G.move(state,a);
     if(legal&&!['stop','bye','no'].includes(a)&&(env.settings.verify||!Number.isFinite(confidence)||confidence<.67)){
      confirming=a;modelled=a;status('Верно?');caption(G.labels[a]||a.split(':')[1]||'Повторить?');
-     showChoices([a,'no']);
+     clearTimeout(promptTimer);showChoices([a,'no']);
      const model=G.model(state,a);
      waiting=false;busy=true;
      say(model,()=>{busy=false;waiting=true;if(micOn){status('Верно? Да или нет?');delay(200,listen)}else showChoices()});
@@ -208,7 +236,7 @@ window.NicoleWorlds=(()=>{
   if(screen!=='game'||!waiting)return;
   clearTimeout(promptTimer);adult=true;close();micLabel();
   const el=$('.coach14');el.hidden=false;
-  const keys=[...new Set([...G.choices(state),...(state.world==='forest'?['friend','hide','mix','jump','high','fast','sing','train','dance','sleep','wake','come','eat']:state.world==='shop'?G.fruit:['join','mine','take','give','help']),'more','yes','no','stop','bye'])];
+  const keys=[...new Set([...G.choices(state),...(state.world==='forest'?['friend','one','two','three','hide','mix','jump','high','fast','sing','train','dance','sleep','wake','come','eat']:state.world==='shop'?[...G.fruit,'one','two','three']:['join','mine','take','give','help']),'more','yes','no','stop','bye'])];
   el.innerHTML='<div><h2>Помочь с ответом</h2><p>Подтвердите жест или слово. Можно и просто показать варианты.</p><div>'+keys.map(k=>btn('adult:'+k,label(k),label(k))).join('')+'</div><p>'+tips[state.world]+'</p>'+
    (lastMiss?'<p>Добавить в словарь на этом устройстве</p><div><input id="heard14" maxlength="32" aria-label="Как услышал микрофон"><select id="meaning14">'+Object.keys(G.models).filter(k=>!['bye','stop','no'].includes(k)).map(k=>'<option value="'+G.labels[k]+'">'+G.labels[k]+'</option>').join('')+'</select>'+btn('learn','Сохранить','Сохранить')+'</div>':'')+
    btn('cards','Показать картинки','Показать картинки')+btn('close','Закрыть','Закрыть')+'</div>';

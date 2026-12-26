@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 global.window=global;
 require('./call-cast.js');
 const {source,voices}=NicoleCast;
-const packs={95:require('./voice15.json'),94:require('./forest13.json'),22:require('./music80.json'),23:require('./music90.json')};
+const packs={96:require('./voice16.json'),95:require('./voice15.json'),94:require('./forest13.json'),22:require('./music80.json'),23:require('./music90.json')};
 for(const i of [0,2,3,5,6,7,9,10]){
  packs[i]=require('./speech71/'+i+'.json');
  packs[11+i]=require('./speech80/'+i+'.json');
@@ -20,7 +20,7 @@ for(const [line,ids] of Object.entries(voices))for(const id of ids){
  if(id===22||id===23)assert(!excluded.has(line),line);
 }
 assert.equal(source(1,'unknown'),null);
-module.exports=Array.from({length:96},(_,role)=>Object.fromEntries(Object.keys(voices).map(line=>{
+module.exports=Array.from({length:97},(_,role)=>Object.fromEntries(Object.keys(voices).map(line=>{
  const id=source(role,line);
  assert(voices[line].includes(id),role+' '+line);
  return [line,packs[id][line]];

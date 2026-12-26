@@ -57,7 +57,7 @@ window.NicoleForest=(()=>{
  }
  function start(stage,spec,pace){
   stop();
-  const {kind,count,low,reverse,seconds}=spec,jump=kind==='jump',dual=count===2;
+  const {kind,count,low,reverse,seconds}=spec,jump=kind==='jump',dual=count>=2,trio=count===3;
   const calm=spec.still||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const layer=root=document.createElement('div');
   layer.id='forest13';layer.setAttribute('aria-hidden','true');
@@ -75,13 +75,13 @@ window.NicoleForest=(()=>{
    const t=Math.min(seconds,Math.max(0,now-began)*pace/1000);
    const width=Math.round(1000*layer.clientWidth/Math.max(1,layer.clientHeight));
    if(width!==w||!size){
-    w=Math.max(1,width);size=Math.min(dual?251:310,w*(dual?.322:.428));side=dual?size*.57:0;
+    w=Math.max(1,width);size=trio?Math.min(209,w*.256):Math.min(dual?251:310,w*(dual?.322:.428));side=trio?size*1.15:dual?size*.57:0;
     set(svg,'viewBox','0 0 '+w+' 1000');tr(svg.firstChild,'scale('+w/1200+' 1)');
     const sunScale=Math.min(1,w/850);
     tr(svg.querySelector('.sun13'),'translate(776 197) scale('+sunScale*1200/w+' '+sunScale+') translate(-776 -197)');
-    const shared=jump&&!calm&&w<size*(dual?4.6:2.4);
+    const shared=jump&&!calm&&w<size*(trio?6.9:dual?4.6:2.4);
     const centers=jump&&!calm&&!shared?[size*.60+side,w-size*.60-side]:[w/2];
-    svg.querySelector('.pads13').innerHTML=centers.map(x=>group(x,foot,shared?w/121:size/100*(dual?1.88:1),pad)).join('');
+    svg.querySelector('.pads13').innerHTML=centers.map(x=>group(x,foot,shared?w/121:size/100*(trio?2.96:dual?1.88:1),pad)).join('');
    }
    const direction=reverse?-1:1;
    const travel=clamp((t-.39)/1.03),arc=calm?0:4*travel*(1-travel);
@@ -93,7 +93,7 @@ window.NicoleForest=(()=>{
    const squat=jump?.24*(sin(pi*clamp(t/.39))+sin(pi*clamp((t-1.42)/.28))):kind==='stamp'?.27*sin(pi*clamp(t/.58)):0;
    const catchUp=jump?clamp((t-1.72)/.28)*clamp((2.35-t)/.24):0;
    for(const [i,a] of actors.entries()){
-    const x=x0+(i?1:-1)*side;
+    const x=x0+(trio?i-1:(i?1:-1))*side;
     const active=kind!=='note'||!dual||i===Number(reverse);
     const song=active?pulse:0;
     const scale=size/100,sx=scale*(1+squat*.56-arc*.08),sy=scale*(1-squat+.1*arc+.052*song);

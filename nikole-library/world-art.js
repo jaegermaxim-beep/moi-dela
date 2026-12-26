@@ -17,12 +17,13 @@ window.WorldArt=(()=>{
  const slide=svg('<g fill="none" stroke-linecap="round"><path stroke="#4e749a" stroke-width="12" d="M50 156V57H105V156M49 82H97M49 110H97M49 138H97"/><path d="M101 60C176 63 144 152 252 152" stroke="#d75046" stroke-width="32"/><path d="M101 53C176 56 144 145 252 145" stroke="#ffb541" stroke-width="25"/></g><path d="M4 43L66 1L129 43Z" fill="#f46859"/><rect x="12" y="41" height="12" width="106" rx="6" fill="#fff6d2"/>','0 0 272 184');
  const bush=svg('<path fill="#187667" d="M1 88Q0 44 27 48Q27 8 72 27Q124 7 119 57Q161 45 158 89Z"/><path fill="#55b660" d="M2 74Q-7 30 34 41Q46 2 80 24Q114 2 122 46Q160 28 159 77Z"/><g fill="#ffde59"><circle cx="45" cy="42" r="7"/><circle cx="110" cy="51" r="6"/><circle cx="77" cy="65" r="5"/></g>','0 0 160 94');
  const names={forest:'Лес лягушки',shop:'Магазин Му',park:'Площадка зайчика'};
- const glyph={yes:'👍',no:'🙅',stop:'✋',bye:'👋',more:'🔁',sleep:'🌙',wake:'☀️',jump:'🐸',high:'🚀',low:'🐌',fast:'💨',eat:'🦟',come:'🫴',dance:'💃',stamp:'👣',sing:'🎵',train:'🎤',foot:'🦶',one:'☝️',two:'✌️',hi:'👋',give:'🤲',join:'🙋',mine:'🙋',mix:'🤪',help:'🆘',take:'🫴',look:'🔎',hide:'🙈',left:'⬅️',right:'➡️',echo:'🎶'};
+ const glyph={yes:'👍',no:'🙅',stop:'✋',bye:'👋',more:'🔁',sleep:'🌙',wake:'☀️',jump:'🐸',high:'🚀',low:'🐌',fast:'💨',eat:'🦟',come:'🫴',dance:'💃',stamp:'👣',sing:'🎵',train:'🎤',foot:'🦶',one:'☝️',two:'✌️',three:'3️⃣',hi:'👋',give:'🤲',join:'🙋',mine:'🙋',mix:'🤪',help:'🆘',take:'🫴',look:'🔎',hide:'🙈',left:'⬅️',right:'➡️',echo:'🎶'};
  function picture(a,s){
   if(fruits[a])return fruits[a];
   if(a==='friend')return '<i class="pair14">'+frog()+frog(1)+'</i>';
   if(a==='frog'||a==='forest')return frog();
   if(a==='worm'||a==='dog'||a==='cow'||a==='park'||a==='shop')return A.portrait(({worm:1,dog:4,cow:2,park:0,shop:2})[a]);
+  if(a==='three')return '<i class="pair14 trio16">'+Array.from({length:3},(_,i)=>s.world==='shop'?fruits[s.item]||fruits.water:frog(i%2)).join('')+'</i>';
   if(a==='one'||a==='two')return '<i class="pair14">'+(s.world==='shop'?fruits[s.item]||fruits.water:frog())+(a==='two'?(s.world==='shop'?fruits[s.item]||fruits.water:frog(1)):'')+'</i>';
   if(a==='eat')return bug;
   if(s.world==='park'&&a==='give')return ball;
@@ -37,11 +38,12 @@ window.WorldArt=(()=>{
   let html=scape(s.world);
   if(s.world==='forest'){
    const quiz=['quiz','fix','correct'].includes(m),peek=['invite','hidden'].includes(m);
-   const pair=s.count===2,guest=r.guest;
+   const pair=s.count>=2,trio=s.count===3,guest=r.guest;
    html+=prop('isle14 '+(pair?'wide14':''),pad);
    if(peek)html+=prop('peek14',frog(1),'come')+prop('leaves14',bush);
-   html+=prop('lead14 frog14 '+(pair?'west14':'')+(m==='near'?' near14':'')+(m==='sleep'?' asleep14':''),frog(),'jump');
-   if(pair)html+=prop('lead14 frog14 east14',frog(1),'hide');
+   html+=prop('lead14 frog14 '+(pair?'west14':'')+(trio?' trioFrog16':'')+(m==='near'&&!pair?' near14':'')+(m==='sleep'?' asleep14':''),frog(),m==='sleep'?'wake':'jump');
+   if(pair)html+=prop('lead14 frog14 east14'+(trio?' trioFrog16':'')+(m==='sleep'?' asleep14':''),frog(1),m==='sleep'?'wake':'hide');
+   if(trio)html+=prop('lead14 frog14 trioFrog16 middle16'+(m==='sleep'?' asleep14':''),frog(),m==='sleep'?'wake':'dance');
    if(!quiz&&!guest&&m!=='sleep')html+=prop('gnat14',bug,'eat');
    if(m==='sleep')html+=prop('zzz14','Z z z','wake');
    if(quiz){
@@ -60,7 +62,7 @@ window.WorldArt=(()=>{
    html+=prop('lead14 cow14',A.portrait(2),'cow');
    html+='<div class="counter14"></div><div class="shelf14">'+G.fruit.map(k=>prop('fruit14 '+(k===s.item?'chosen14':''),fruits[k],k)).join('')+'</div>';
    if(s.item&&s.mode==='amount')html+=prop('sample14',fruits[s.item]);
-   if(!mini)html+=prop('basket14',basket+'<div>'+s.order.map(f=>fruits[f]).join('')+'</div>','take');
+   if(!mini)html+=prop('basket14'+(s.order.length===3?' big16':''),basket+'<div>'+s.order.map(f=>fruits[f]).join('')+'</div>','take');
    if(fx==='eatFruit')html+=prop('snack14',fruits[s.item]);
   }else{
    html+=prop('slide14',slide);
